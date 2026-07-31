@@ -1,0 +1,2498 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>M-Kitchen — สั่งอาหารออนไลน์</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700;800&family=Sarabun:wght@400;500;600&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#12161d;
+    --bg-soft:#171c25;
+    --surface:#1e2531;
+    --surface-2:#262e3d;
+    --line:#323c4d;
+    --chili:#e8491c;
+    --chili-glow:#ff6b3d;
+    --turmeric:#f7b733;
+    --herb:#48b578;
+    --paper:#f4efe6;
+    --muted:#93a0b5;
+    --mono: 'JetBrains Mono', monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 10% 0%, rgba(232,73,28,0.10), transparent 45%),
+      radial-gradient(circle at 90% 10%, rgba(247,183,51,0.08), transparent 40%),
+      var(--bg);
+    color:var(--paper);
+    font-family:'Sarabun', sans-serif;
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.display{font-family:'Kanit',sans-serif;}
+  ::selection{background:var(--chili);color:#fff;}
+  a{color:inherit;}
+  button{font-family:'Kanit',sans-serif;cursor:pointer;border:none;}
+  button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:focus-visible{
+    outline:2px solid var(--turmeric); outline-offset:2px;
+  }
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    position:sticky; top:0; z-index:40;
+    background:rgba(18,22,29,0.88);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .topbar-inner{
+    max-width:1180px; margin:0 auto;
+    padding:14px 20px;
+    display:flex; align-items:center; justify-content:space-between; gap:16px;
+  }
+  .brand{display:flex;align-items:center;gap:10px;}
+  .brand-mark{
+    width:38px;height:38px;border-radius:10px;
+    background:linear-gradient(135deg,var(--chili),var(--turmeric));
+    display:flex;align-items:center;justify-content:center;font-size:20px;
+    box-shadow:0 4px 14px rgba(232,73,28,0.35);
+    overflow:hidden; flex:none;
+  }
+  .brand-mark img{width:100%;height:100%;object-fit:cover;display:block;}
+  .brand-text .name{font-weight:700;font-size:18px;line-height:1.1;}
+  .brand-text .tag{font-size:11.5px;color:var(--muted);letter-spacing:.04em;}
+
+  .view-switch{
+    display:flex; background:var(--surface); border:1px solid var(--line);
+    border-radius:999px; padding:4px; gap:4px;
+  }
+  .view-switch button{
+    background:transparent; color:var(--muted); font-weight:600; font-size:14px;
+    padding:8px 16px; border-radius:999px; transition:all .2s ease;
+    display:flex;align-items:center;gap:6px;
+  }
+  .view-switch button.active{background:var(--chili); color:#fff; box-shadow:0 2px 10px rgba(232,73,28,0.4);}
+  .badge-pill{
+    background:var(--turmeric); color:#241300; font-family:var(--mono); font-weight:700;
+    font-size:11px; min-width:18px; height:18px; border-radius:999px;
+    display:inline-flex; align-items:center; justify-content:center; padding:0 5px;
+  }
+
+  .clock{font-family:var(--mono); font-size:12.5px; color:var(--muted);}
+
+  /* ---------- Layout ---------- */
+  .page{max-width:1180px; margin:0 auto; padding:26px 20px 80px;}
+  .hidden{display:none !important;}
+
+  /* ---------- Closed-shop banner & disabled ordering ---------- */
+  .closed-banner{
+    display:flex; align-items:flex-start; gap:12px;
+    background:rgba(232,73,28,0.1); border:1px solid rgba(232,73,28,0.4);
+    border-radius:14px; padding:14px 16px; margin-bottom:20px;
+  }
+  .closed-banner .dot-alert{
+    width:10px; height:10px; border-radius:999px; background:var(--chili); flex:none; margin-top:5px;
+    box-shadow:0 0 0 4px rgba(232,73,28,0.2);
+    animation:pulseDot 1.2s infinite ease-in-out;
+  }
+  .closed-title{font-weight:700; font-size:14.5px; margin-bottom:3px;}
+  .closed-sub{font-size:12.5px; color:var(--muted); line-height:1.5;}
+  .ordering-disabled .add-btn, .ordering-disabled .stepper button{
+    pointer-events:none; opacity:.4; filter:grayscale(45%);
+  }
+  .ordering-disabled .cart-fab{ display:none !important; }
+
+  /* ---------- Hero (customer) ---------- */
+  .hero{
+    position:relative; overflow:hidden;
+    border:1px solid var(--line); border-radius:20px;
+    background:linear-gradient(120deg, var(--surface) 0%, var(--bg-soft) 100%);
+    padding:34px 30px; margin-bottom:26px;
+  }
+  .hero::after{
+    content:"";position:absolute; right:-60px; top:-60px; width:220px; height:220px;
+    background:radial-gradient(circle, rgba(247,183,51,0.18), transparent 70%);
+  }
+  .delivery-banner{
+    display:inline-block;
+    background:linear-gradient(120deg, var(--turmeric), var(--chili));
+    color:#1a1005; font-weight:800; font-size:clamp(17px,2.6vw,22px);
+    padding:12px 20px; border-radius:12px; margin-bottom:16px;
+    box-shadow:0 8px 22px rgba(247,183,51,0.3);
+    letter-spacing:.01em; line-height:1.3;
+  }
+  .hero-eyebrow{
+    display:inline-flex; align-items:center; gap:6px;
+    font-family:var(--mono); font-size:11.5px; letter-spacing:.08em; color:var(--turmeric);
+    background:rgba(247,183,51,0.1); border:1px solid rgba(247,183,51,0.3);
+    padding:4px 10px; border-radius:999px; margin-bottom:14px;
+  }
+  .hero h1{font-size:clamp(26px,4vw,38px); font-weight:800; margin:0 0 8px; line-height:1.15;}
+  .hero p{color:var(--muted); max-width:480px; margin:0; font-size:15px;}
+
+  /* ---------- Menu grid ---------- */
+  .menu-grid{
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:16px;
+  }
+  .dish{
+    background:var(--surface); border:1px solid var(--line); border-radius:16px;
+    overflow:hidden; display:flex; flex-direction:column;
+    transition:transform .18s ease, border-color .18s ease;
+  }
+  .dish:hover{transform:translateY(-3px); border-color:#4a5670;}
+  .dish-media{
+    width:100%; aspect-ratio:4/3; background:var(--surface-2); position:relative;
+    display:flex; align-items:center; justify-content:center; overflow:hidden; flex:none;
+  }
+  .dish-media img{width:100%; height:100%; object-fit:cover; display:block;}
+  .dish-media .placeholder{font-size:34px; opacity:.55;}
+  .sold-out-badge{
+    position:absolute; top:10px; left:10px; z-index:2;
+    background:var(--chili); color:#fff; font-weight:700; font-size:11.5px;
+    padding:5px 11px; border-radius:999px; box-shadow:0 3px 10px rgba(0,0,0,0.3);
+  }
+  .dish.sold-out .dish-media{filter:grayscale(65%) brightness(.75);}
+  .dish.sold-out .add-btn, .dish.sold-out .stepper button, .dish.sold-out .opt-select-btn{
+    pointer-events:none; opacity:.45; filter:grayscale(40%);
+  }
+  .dish-body{padding:14px 16px 16px; display:flex; flex-direction:column; gap:10px; flex:1;}
+  .dish-top{display:flex; align-items:flex-start; justify-content:space-between; gap:10px;}
+  .dish-price{font-family:var(--mono); font-weight:700; color:var(--turmeric); font-size:15px; white-space:nowrap;}
+  .dish h3{font-size:16px; margin:0; font-weight:600;}
+  .dish p{font-size:12.5px; color:var(--muted); margin:0; line-height:1.5; flex:1;}
+  .dish-foot{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:2px;}
+  .stepper{display:flex; align-items:center; gap:10px; background:var(--surface-2); border-radius:10px; padding:4px;}
+  .stepper button{
+    width:26px;height:26px;border-radius:7px; background:var(--surface); color:var(--paper);
+    font-size:16px; line-height:1; display:flex;align-items:center;justify-content:center;
+  }
+  .stepper button:hover{background:var(--chili);}
+  .stepper .qty{font-family:var(--mono); font-weight:600; min-width:16px; text-align:center; font-size:14px;}
+  .add-btn{
+    background:var(--chili); color:#fff; font-weight:600; font-size:13.5px;
+    padding:8px 14px; border-radius:9px; white-space:nowrap;
+    transition:background .15s ease, transform .15s ease;
+  }
+  .add-btn:hover{background:var(--chili-glow); transform:scale(1.03);}
+
+  /* ---------- Cart button (mobile/floating) ---------- */
+  .cart-fab{
+    position:fixed; right:20px; bottom:20px; z-index:45;
+    background:var(--chili); color:#fff; border-radius:999px;
+    padding:14px 20px; font-weight:700; font-size:14.5px;
+    display:flex; align-items:center; gap:10px;
+    box-shadow:0 10px 26px rgba(232,73,28,0.45);
+    transition:transform .15s ease;
+  }
+  .cart-fab:hover{transform:translateY(-2px);}
+  .cart-fab .count{
+    background:#fff; color:var(--chili); font-family:var(--mono); font-weight:800;
+    width:22px;height:22px;border-radius:999px; display:flex;align-items:center;justify-content:center;font-size:12px;
+  }
+
+  /* ---------- Cart drawer ---------- */
+  .overlay{
+    position:fixed; inset:0; background:rgba(8,10,14,0.6); z-index:50;
+    opacity:0; pointer-events:none; transition:opacity .25s ease;
+  }
+  .overlay.open{opacity:1; pointer-events:auto;}
+  .drawer{
+    position:fixed; top:0; right:0; height:100%; width:min(400px,92vw);
+    background:var(--bg-soft); border-left:1px solid var(--line);
+    z-index:51; transform:translateX(100%); transition:transform .3s cubic-bezier(.2,.8,.2,1);
+    display:flex; flex-direction:column;
+  }
+  .drawer.open{transform:translateX(0);}
+  .drawer-head{
+    padding:20px; border-bottom:1px solid var(--line);
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .drawer-head h2{font-size:19px; margin:0;}
+  .drawer-close{background:var(--surface); color:var(--paper); width:30px;height:30px;border-radius:8px; font-size:16px;}
+  .drawer-body{flex:1; overflow-y:auto; padding:16px 20px;}
+  .cart-item{
+    display:flex; gap:12px; padding:12px 0; border-bottom:1px solid var(--line);
+  }
+  .cart-item .ic{width:40px;height:40px;border-radius:9px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;font-size:18px;flex:none;overflow:hidden;}
+  .cart-item .ic img{width:100%;height:100%;object-fit:cover;}
+  .cart-item .info{flex:1; min-width:0;}
+  .cart-item .info .n{font-weight:600; font-size:14.5px;}
+  .cart-item .info .p{font-family:var(--mono); font-size:12.5px; color:var(--muted); margin-top:2px;}
+  .cart-item .ctl{display:flex; align-items:center; gap:8px;}
+  .cart-empty{color:var(--muted); text-align:center; padding:50px 10px; font-size:14px;}
+  .field{margin-top:14px;}
+  .field label{display:block; font-size:12.5px; color:var(--muted); margin-bottom:6px; font-weight:600;}
+  .field input, .field textarea{
+    width:100%; background:var(--surface); border:1px solid var(--line); color:var(--paper);
+    border-radius:10px; padding:10px 12px; font-family:'Sarabun',sans-serif; font-size:14px;
+  }
+  .field textarea{resize:vertical; min-height:60px;}
+  .drawer-foot{padding:18px 20px; border-top:1px solid var(--line); background:var(--bg-soft);}
+  .total-row{display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;}
+  .total-row .lbl{color:var(--muted); font-size:13.5px;}
+  .total-row .amt{font-family:var(--mono); font-weight:800; font-size:21px; color:var(--turmeric);}
+  .submit-btn{
+    width:100%; background:var(--chili); color:#fff; font-weight:700; font-size:15px;
+    padding:13px; border-radius:11px; transition:background .15s ease;
+  }
+  .submit-btn:hover{background:var(--chili-glow);}
+  .submit-btn:disabled{background:#3a3f4a; color:var(--muted); cursor:not-allowed;}
+
+  /* ---------- Options picker modal (customer) ---------- */
+  .options-overlay{
+    position:fixed; inset:0; background:rgba(8,10,14,0.65); z-index:65;
+    display:flex; align-items:center; justify-content:center; padding:20px;
+    opacity:0; pointer-events:none; transition:opacity .2s ease;
+  }
+  .options-overlay.open{opacity:1; pointer-events:auto;}
+  .options-modal-inner{
+    background:var(--surface); border:1px solid var(--line); border-radius:18px;
+    width:100%; max-width:420px; max-height:86vh; overflow-y:auto;
+    padding:22px; position:relative;
+    transform:scale(.95) translateY(8px); transition:transform .2s ease;
+  }
+  .options-overlay.open .options-modal-inner{transform:scale(1) translateY(0);}
+  .modal-close{
+    position:absolute; top:14px; right:14px; background:var(--surface-2); color:var(--paper);
+    width:30px; height:30px; border-radius:8px; font-size:15px;
+  }
+  .options-modal-media{
+    width:100%; aspect-ratio:16/9; border-radius:12px; overflow:hidden; background:var(--surface-2);
+    display:flex; align-items:center; justify-content:center; margin-bottom:14px;
+  }
+  .options-modal-media img{width:100%; height:100%; object-fit:cover;}
+  .options-modal-media .placeholder{font-size:36px; opacity:.5;}
+  .options-modal-inner h3{font-size:19px; margin:0 0 4px;}
+  .options-modal-price{font-family:var(--mono); color:var(--turmeric); font-size:13.5px; margin-bottom:16px;}
+  .opt-picker-group{margin-bottom:16px;}
+  .opt-picker-head{font-weight:700; font-size:13.5px; margin-bottom:8px;}
+  .req-star{color:var(--chili);}
+  .opt-picker-choice{
+    display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:10px;
+    background:var(--surface-2); margin-bottom:6px; cursor:pointer; font-size:13.5px;
+  }
+  .opt-picker-choice input{accent-color:var(--chili); width:16px; height:16px; flex:none;}
+  .opt-picker-choice span:nth-child(2){flex:1;}
+  .opt-price{font-family:var(--mono); color:var(--turmeric); font-size:12px; white-space:nowrap;}
+  .options-modal-qty{
+    display:flex; align-items:center; justify-content:space-between; margin:16px 0;
+    font-size:13.5px; font-weight:600;
+  }
+  .opt-select-btn{
+    width:100%; background:var(--surface-2); border:1px solid var(--line); color:var(--paper);
+    font-weight:600; font-size:13px; padding:9px 12px; border-radius:9px; transition:border-color .15s ease;
+  }
+  .opt-select-btn:hover{border-color:var(--turmeric);}
+  .t-opts{font-family:'Sarabun',sans-serif; font-size:10.5px; color:#6b5a3a; font-style:italic; padding-left:4px; margin:-4px 0 4px;}
+  .cart-item .opts-note{font-size:11px; color:var(--muted); margin-top:2px;}
+
+  /* ---------- Admin: menu item option groups ---------- */
+  .mm-options{margin-top:14px; border-top:1px dashed var(--line); padding-top:12px;}
+  .mm-options-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;}
+  .mm-options-head span{font-weight:700; font-size:13px;}
+  .mm-options-head button{background:var(--surface-2); color:var(--paper); font-size:12px; font-weight:600; padding:7px 12px; border-radius:8px;}
+  .mm-options-head button:hover{background:var(--line);}
+  .opt-group-card{background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:12px; margin-bottom:10px;}
+  .opt-group-row{display:grid; grid-template-columns:1.4fr 100px auto auto; gap:8px; align-items:center; margin-bottom:10px;}
+  @media (max-width:520px){ .opt-group-row{grid-template-columns:1fr 1fr;} }
+  .opt-group-row input[type=text], .opt-group-row select{
+    background:var(--surface); border:1px solid var(--line); color:var(--paper);
+    border-radius:8px; padding:7px 9px; font-size:12.5px; font-family:'Sarabun',sans-serif;
+  }
+  .opt-required-label{display:flex; align-items:center; gap:5px; font-size:11.5px; color:var(--muted); white-space:nowrap;}
+  .opt-required-label input{accent-color:var(--chili);}
+  .opt-group-del{background:transparent; border:1px solid var(--chili); color:var(--chili); font-size:11.5px; padding:6px 10px; border-radius:7px; white-space:nowrap;}
+  .opt-choice-row{display:grid; grid-template-columns:1.5fr 90px 30px; gap:6px; margin-bottom:6px;}
+  .opt-choice-row input{
+    background:var(--surface); border:1px solid var(--line); color:var(--paper);
+    border-radius:7px; padding:6px 8px; font-size:12px; font-family:'Sarabun',sans-serif;
+  }
+  .opt-choice-del{background:transparent; border:none; color:#a3453a; font-size:14px;}
+  .opt-add-choice{background:none; border:1px dashed var(--line); color:var(--muted); font-size:11.5px; padding:6px 10px; border-radius:7px; width:100%; margin-top:2px;}
+  .opt-add-choice:hover{border-color:var(--turmeric); color:var(--paper);}
+
+  /* ---------- Confirmation ---------- */
+  .confirm-box{
+    text-align:center; padding:30px 10px;
+  }
+  .confirm-box .tik{font-size:44px; margin-bottom:10px;}
+  .confirm-box .no{font-family:var(--mono); font-size:26px; font-weight:800; color:var(--turmeric); margin:6px 0;}
+  .confirm-box p{color:var(--muted); font-size:13.5px;}
+  .confirm-box button{margin-top:16px; background:var(--surface-2); color:var(--paper); padding:10px 18px; border-radius:10px; font-weight:600;}
+
+  /* ---------- ADMIN ---------- */
+  .admin-head{
+    display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px;
+    margin-bottom:22px;
+  }
+  .admin-head h1{font-size:24px; margin:0 0 4px; font-weight:700;}
+  .admin-head .sub{color:var(--muted); font-size:13.5px;}
+  .admin-tools{display:flex; align-items:center; gap:10px;}
+  .tool-btn{
+    background:var(--surface); border:1px solid var(--line); color:var(--paper);
+    font-weight:600; font-size:13px; padding:9px 14px; border-radius:10px;
+    display:flex; align-items:center; gap:7px; transition:border-color .15s ease;
+  }
+  .tool-btn:hover{border-color:var(--turmeric);}
+  .bell-wrap{position:relative;}
+  .bell{
+    background:var(--surface); border:1px solid var(--line); color:var(--paper);
+    width:42px; height:42px; border-radius:11px; font-size:19px;
+    display:flex; align-items:center; justify-content:center; position:relative;
+  }
+  .bell.ring{animation:ring .5s ease;}
+  @keyframes ring{
+    0%,100%{transform:rotate(0);} 20%{transform:rotate(18deg);} 40%{transform:rotate(-16deg);}
+    60%{transform:rotate(10deg);} 80%{transform:rotate(-6deg);}
+  }
+  .bell-badge{
+    position:absolute; top:-6px; right:-6px; background:var(--chili); color:#fff;
+    font-family:var(--mono); font-weight:800; font-size:10.5px; min-width:19px; height:19px;
+    border-radius:999px; display:flex; align-items:center; justify-content:center; padding:0 4px;
+    border:2px solid var(--bg);
+  }
+
+  .board{display:grid; grid-template-columns:repeat(3,1fr); gap:18px;}
+  @media (max-width:880px){ .board{grid-template-columns:1fr; } }
+  .col{
+    background:var(--bg-soft); border:1px solid var(--line); border-radius:16px; padding:14px;
+    min-height:220px;
+  }
+  .col-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; padding:0 4px;}
+  .col-head .t{font-weight:700; font-size:14.5px; display:flex; align-items:center; gap:8px;}
+  .dot{width:9px;height:9px;border-radius:999px;}
+  .dot.new{background:var(--chili); box-shadow:0 0 0 4px rgba(232,73,28,0.18);}
+  .dot.prep{background:var(--turmeric); box-shadow:0 0 0 4px rgba(247,183,51,0.18);}
+  .dot.done{background:var(--herb); box-shadow:0 0 0 4px rgba(72,181,120,0.18);}
+  .col-head .cnt{font-family:var(--mono); color:var(--muted); font-size:12.5px;}
+  .col-empty{color:var(--muted); font-size:12.5px; text-align:center; padding:26px 6px; border:1px dashed var(--line); border-radius:12px;}
+
+  /* Kitchen ticket */
+  .ticket{
+    background:var(--paper); color:#221a10; border-radius:4px; padding:14px 14px 12px;
+    margin-bottom:12px; position:relative; font-family:var(--mono);
+    box-shadow:0 6px 16px rgba(0,0,0,0.28);
+  }
+  .ticket::before, .ticket::after{
+    content:""; position:absolute; left:0; right:0; height:9px;
+    background-image: radial-gradient(circle at 6px 4px, var(--bg-soft) 4px, transparent 4.2px);
+    background-size:14px 9px; background-repeat:repeat-x;
+  }
+  .ticket::before{top:-5px;}
+  .ticket::after{bottom:-5px; transform:rotate(180deg);}
+  .ticket.fresh{animation:pop .45s ease;}
+  @keyframes pop{
+    0%{transform:scale(.9) translateY(-8px); opacity:0;}
+    60%{transform:scale(1.02);}
+    100%{transform:scale(1) translateY(0); opacity:1;}
+  }
+  .t-head{display:flex; justify-content:space-between; align-items:baseline; border-bottom:1px dashed #221a10aa; padding-bottom:8px; margin-bottom:8px;}
+  .t-head .no{font-weight:700; font-size:17px;}
+  .t-head .time{font-size:10.5px; opacity:.65;}
+  .t-who{font-family:'Sarabun',sans-serif; font-weight:600; font-size:13.5px; margin-bottom:8px;}
+  .t-dept{font-weight:400; color:#5a4a30; font-size:12px;}
+  .t-items{font-size:12px; line-height:1.9;}
+  .t-items .row{display:flex; justify-content:space-between; gap:6px;}
+  .t-note{font-family:'Sarabun',sans-serif; font-size:11.5px; background:#22190f14; padding:6px 8px; border-radius:5px; margin-top:8px; font-style:italic;}
+  .t-total{display:flex; justify-content:space-between; font-weight:700; font-size:13.5px; margin-top:8px; padding-top:8px; border-top:1px dashed #221a10aa;}
+  .t-actions{display:flex; gap:6px; margin-top:11px;}
+  .t-actions button{
+    flex:1; font-family:'Kanit',sans-serif; font-weight:600; font-size:12px; padding:8px 6px; border-radius:6px;
+  }
+  .btn-prep{background:var(--turmeric); color:#241300;}
+  .btn-done{background:var(--herb); color:#06210f;}
+  .btn-clear{background:#22190f; color:var(--paper);}
+  .btn-del{
+    flex:none !important; width:34px; background:transparent; color:#a3453a;
+    border:1px solid #a3453a55; font-size:14px;
+  }
+  .btn-del:hover{background:rgba(163,69,58,0.14);}
+
+  /* ---------- Toasts ---------- */
+  .toast-stack{
+    position:fixed; top:76px; right:20px; z-index:60; display:flex; flex-direction:column; gap:10px; width:min(320px,88vw);
+  }
+  .toast{
+    background:var(--surface); border:1px solid var(--turmeric); border-left:4px solid var(--chili);
+    border-radius:12px; padding:13px 15px; box-shadow:0 12px 26px rgba(0,0,0,0.4);
+    animation:toastIn .35s ease;
+  }
+  @keyframes toastIn{from{opacity:0; transform:translateX(30px);} to{opacity:1; transform:translateX(0);}}
+  .toast .tt{font-weight:700; font-size:13.5px; margin-bottom:2px;}
+  .toast .ts{font-size:12px; color:var(--muted);}
+
+  .footer-note{text-align:center; color:var(--muted); font-size:12px; margin-top:36px;}
+
+  /* ---------- Custom confirm modal (native confirm() is blocked here) ---------- */
+  .confirm-overlay{
+    position:fixed; inset:0; background:rgba(8,10,14,0.65); z-index:70;
+    display:flex; align-items:center; justify-content:center; padding:20px;
+    opacity:0; pointer-events:none; transition:opacity .2s ease;
+  }
+  .confirm-overlay.open{opacity:1; pointer-events:auto;}
+  .confirm-modal{
+    background:var(--surface); border:1px solid var(--line); border-radius:16px;
+    padding:24px; width:100%; max-width:360px;
+    transform:scale(.94); transition:transform .2s ease;
+    box-shadow:0 20px 50px rgba(0,0,0,0.5);
+  }
+  .confirm-overlay.open .confirm-modal{transform:scale(1);}
+  .confirm-modal .icon{font-size:28px; margin-bottom:10px;}
+  .confirm-modal .msg{font-size:14.5px; line-height:1.6; margin-bottom:20px;}
+  .confirm-modal .btn-row{display:flex; gap:10px;}
+  .confirm-modal .btn-row button{flex:1; padding:11px; border-radius:10px; font-weight:600; font-size:14px;}
+  .confirm-cancel{background:var(--surface-2); color:var(--paper);}
+  .confirm-cancel:hover{background:var(--line);}
+  .confirm-ok{background:var(--chili); color:#fff;}
+  .confirm-ok:hover{background:var(--chili-glow);}
+
+  /* ---------- Admin login (inside slide-in drawer) ---------- */
+  .login-icon{
+    width:52px;height:52px;border-radius:14px; background:linear-gradient(135deg,var(--chili),var(--turmeric));
+    display:flex;align-items:center;justify-content:center;font-size:24px; margin-bottom:16px;
+    box-shadow:0 6px 18px rgba(232,73,28,0.35);
+  }
+  .login-sub{color:var(--muted); font-size:13px; margin-bottom:20px;}
+  .login-error{
+    background:rgba(232,73,28,0.12); border:1px solid rgba(232,73,28,0.4); color:#ffb199;
+    font-size:12.5px; padding:9px 12px; border-radius:9px; margin-bottom:14px; display:none;
+  }
+  .login-error.show{display:block;}
+  .login-btn{
+    width:100%; background:var(--chili); color:#fff; font-weight:700; font-size:15px;
+    padding:12px; border-radius:11px; margin-top:6px; transition:background .15s ease;
+  }
+  .login-btn:hover{background:var(--chili-glow);}
+  .logout-btn{
+    background:var(--surface); border:1px solid var(--line); color:var(--muted);
+  }
+  .logout-btn:hover{border-color:var(--chili); color:var(--paper);}
+  #shopToggleBtn.will-close{border-color:var(--chili); color:#ff9d84;}
+  #shopToggleBtn.will-close:hover{background:rgba(232,73,28,0.12);}
+  #shopToggleBtn.will-open{border-color:var(--herb); color:#8de3ac;}
+  #shopToggleBtn.will-open:hover{background:rgba(72,181,120,0.12);}
+  .avail-toggle-btn{
+    background:transparent; border:1px solid var(--herb); color:#8de3ac;
+    font-weight:600; font-size:12.5px; padding:9px 14px; border-radius:9px;
+  }
+  .avail-toggle-btn:hover{background:rgba(72,181,120,0.12);}
+  .avail-toggle-btn.is-sold-out{border-color:var(--chili); color:#ff9d84;}
+  .avail-toggle-btn.is-sold-out:hover{background:rgba(232,73,28,0.12);}
+
+  /* ---------- Admin sub-nav & manage panel ---------- */
+  .admin-subnav{display:flex; gap:8px; margin-bottom:20px;}
+  .admin-subnav button{
+    background:var(--surface); border:1px solid var(--line); color:var(--muted);
+    font-weight:600; font-size:13.5px; padding:9px 16px; border-radius:10px; transition:all .15s ease;
+  }
+  .admin-subnav button.active{background:var(--chili); color:#fff; border-color:var(--chili);}
+
+  .manage-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:18px; align-items:start;}
+  .manage-card{background:var(--bg-soft); border:1px solid var(--line); border-radius:16px; padding:20px;}
+  .manage-card h3{margin:0 0 4px; font-size:16.5px;}
+  .manage-card .desc{color:var(--muted); font-size:12.5px; margin-bottom:16px; line-height:1.6;}
+  .form-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px;}
+  .save-btn{background:var(--herb); color:#06210f; font-weight:700; font-size:13.5px; padding:10px 18px; border-radius:10px; margin-top:14px;}
+  .save-btn:hover{filter:brightness(1.08);}
+  .save-msg{font-size:12px; color:var(--herb); margin-top:9px; display:none;}
+  .save-msg.show{display:block;}
+  .save-msg.err{color:#ffb199;}
+
+  .menu-manage-item{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px;}
+  .mm-row{display:grid; grid-template-columns:84px 1.6fr 1fr; gap:10px;}
+  @media (max-width:520px){ .mm-row{grid-template-columns:1fr 1fr;} }
+  .mm-row .field{margin-top:0;}
+  .mm-photo-upload{display:flex; flex-direction:column; align-items:center; gap:5px;}
+  .mm-photo-thumb{
+    width:64px; height:64px; border-radius:11px; overflow:hidden; cursor:pointer;
+    background:var(--surface-2); border:1px dashed var(--line);
+    display:flex; align-items:center; justify-content:center; transition:border-color .15s ease;
+  }
+  .mm-photo-thumb:hover{border-color:var(--turmeric);}
+  .mm-photo-thumb img{width:100%; height:100%; object-fit:cover;}
+  .mm-photo-thumb .ph{font-size:22px; opacity:.5;}
+  .mm-photo-remove{
+    background:none; border:none; color:#ff9d84; font-size:10.5px; text-decoration:underline;
+    padding:0; font-family:'Sarabun',sans-serif;
+  }
+  .mm-actions{display:flex; gap:10px; margin-top:10px;}
+  .del-btn-lg{
+    background:transparent; border:1px solid var(--chili); color:var(--chili);
+    font-weight:600; font-size:12.5px; padding:9px 14px; border-radius:9px;
+  }
+  .del-btn-lg:hover{background:rgba(232,73,28,0.14);}
+  .stock-hint{font-size:11.5px; color:var(--muted); margin-top:6px; font-family:var(--mono);}
+  .stock-note{font-family:var(--mono); font-size:11px; color:var(--turmeric); margin-top:-4px;}
+
+  /* ---------- Google Sheet sync ---------- */
+  .sync-status-row{display:flex; align-items:center; gap:8px; margin:12px 0 16px; font-size:12.5px;}
+  .sync-dot{width:9px; height:9px; border-radius:999px; background:#5a6273; flex:none;}
+  .sync-dot.on{background:var(--herb); box-shadow:0 0 0 4px rgba(72,181,120,0.18);}
+  .sync-dot.off{background:#a3453a; box-shadow:0 0 0 4px rgba(163,69,58,0.18);}
+  .sync-dot.busy{background:var(--turmeric); box-shadow:0 0 0 4px rgba(247,183,51,0.18); animation:pulseDot 1s infinite ease-in-out;}
+  @keyframes pulseDot{0%,100%{opacity:1;} 50%{opacity:.35;}}
+  .sync-actions{display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;}
+  .sync-actions .tool-btn{padding:9px 14px;}
+
+  /* ---------- Sales report ---------- */
+  .stat-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:14px; margin-bottom:22px;}
+  .stat-tile{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px;}
+  .stat-tile .label{font-size:12px; color:var(--muted); margin-bottom:6px;}
+  .stat-tile .value{font-family:var(--mono); font-weight:800; font-size:21px; color:var(--turmeric);}
+  .report-section-title{font-size:15px; font-weight:700; margin:0 0 12px;}
+  .report-table{width:100%; border-collapse:collapse; font-size:13.5px;}
+  .report-table th{text-align:left; color:var(--muted); font-weight:600; font-size:11.5px; letter-spacing:.03em; padding:8px 10px; border-bottom:1px solid var(--line);}
+  .report-table td{padding:9px 10px; border-bottom:1px solid var(--line); font-family:var(--mono);}
+  .report-table td.name-cell{font-family:'Sarabun',sans-serif; font-weight:600;}
+  .top-item-row{display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); font-size:13px;}
+  .top-item-row:last-child{border-bottom:none;}
+  .top-item-row .rank{font-family:var(--mono); color:var(--muted); width:22px;}
+  .top-item-row .ic{font-size:18px; width:30px; height:30px; border-radius:7px; overflow:hidden; display:flex; align-items:center; justify-content:center; background:var(--surface-2); flex:none;}
+  .top-item-row .ic img{width:100%; height:100%; object-fit:cover;}
+  .top-item-row .nm{flex:1; font-weight:600;}
+  .top-item-row .qty{font-family:var(--mono); color:var(--muted); font-size:12px; white-space:nowrap;}
+  .top-item-row .rev{font-family:var(--mono); color:var(--turmeric); font-weight:700; white-space:nowrap;}
+</style>
+</head>
+<body>
+  <div id="initialLoadOverlay" class="init-loading">
+    <div class="init-loading-box">
+      <div class="init-spinner"></div>
+      <div class="init-loading-text">กำลังเดินเข้าร้าน . . .</div>
+      <div class="init-loading-sub">กำลังโหลดเมนูและออเดอร์ล่าสุด กรุณารอสักครู่</div>
+      <button id="initialLoadRefreshBtn" class="init-refresh-btn" onclick="location.reload()">รีเฟรชแอป</button>
+    </div>
+  </div>
+  <style>
+    .init-loading{
+      position:fixed; inset:0; z-index:9999;
+      display:flex; align-items:center; justify-content:center;
+      background:
+        radial-gradient(circle at 10% 0%, rgba(232,73,28,0.12), transparent 45%),
+        radial-gradient(circle at 90% 10%, rgba(247,183,51,0.10), transparent 40%),
+        var(--bg);
+      transition:opacity .35s ease, visibility .35s ease;
+    }
+    .init-loading.hide{ opacity:0; visibility:hidden; pointer-events:none; }
+    .init-loading-box{ text-align:center; color:var(--paper); font-family:'Sarabun', sans-serif; }
+    .init-spinner{
+      width:46px; height:46px; margin:0 auto 18px;
+      border-radius:50%;
+      border:4px solid var(--line);
+      border-top-color:var(--chili);
+      animation:init-spin .8s linear infinite;
+    }
+    @keyframes init-spin{ to{ transform:rotate(360deg); } }
+    .init-loading-text{ font-weight:600; font-size:16px; letter-spacing:.2px; }
+    .init-loading-sub{ font-size:13px; color:var(--muted); margin-top:6px; }
+    .init-refresh-btn{
+      display:none; margin:18px auto 0; padding:10px 22px;
+      background:var(--chili); color:var(--paper); border:none; border-radius:10px;
+      font-family:'Sarabun', sans-serif; font-weight:600; font-size:14px; cursor:pointer;
+    }
+    .init-refresh-btn:hover{ background:var(--chili-glow); }
+    .init-loading.error .init-spinner{ display:none; }
+    .init-loading.error .init-refresh-btn{ display:inline-block; }
+  </style>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-mark"><img src="data:image/jpeg;base64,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" alt="M-Kitchen logo"></div>
+      <div class="brand-text">
+        <div class="name" id="shopName">M-Kitchen</div>
+        <div class="tag" id="shopTag">STREET FOOD · เปิดทุกวัน 10:00–22:00</div>
+      </div>
+    </div>
+    <div style="display:flex; align-items:center; gap:14px;">
+      <span class="clock" id="clock">--:--:--</span>
+      <div class="view-switch">
+        <button id="tabCustomer" class="active" onclick="switchView('customer')">🛒 สั่งอาหาร</button>
+        <button id="tabAdmin" onclick="switchView('admin')"><span id="tabAdminLabel">🔐 เข้าสู่ระบบ</span> <span class="badge-pill" id="adminTabBadge" style="display:none;">0</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= CUSTOMER VIEW ================= -->
+<div class="page" id="viewCustomer">
+  <div class="closed-banner hidden" id="closedBanner">
+    <span class="dot-alert"></span>
+    <div>
+      <div class="closed-title">ร้านปิดรับออเดอร์ชั่วคราว</div>
+      <div class="closed-sub">ขออภัยในความไม่สะดวก สามารถดูเมนูได้ตามปกติ แต่ยังสั่งอาหารไม่ได้ในตอนนี้</div>
+    </div>
+  </div>
+
+  <div class="hero">
+    <div class="delivery-banner hidden" id="deliveryBanner">📦 กำหนดจัดส่ง: <span id="deliveryDateText"></span></div>
+    <div class="hero-eyebrow" id="heroEyebrow">🏮 ตลาดโต้รุ่งออนไลน์</div>
+    <h1 id="heroTitle">หิวเมื่อไหร่ สั่งป้าแดงเมื่อนั้น</h1>
+    <p id="heroDesc">อาหารสตรีทฟู้ดตำรับดั้งเดิม ปรุงสดใหม่ทุกจาน ส่งตรงจากเตาถึงโต๊ะคุณ กดเลือกเมนู ใส่ตะกร้า แล้วยืนยันออเดอร์ได้เลย</p>
+  </div>
+
+  <div class="menu-grid" id="menuGrid"></div>
+
+  <p class="footer-note">ทุกออเดอร์จะถูกส่งไปที่หน้าจอแอดมินแบบเรียลไทม์ พร้อมเสียงแจ้งเตือน 🔔</p>
+</div>
+
+<button class="cart-fab" id="cartFab" onclick="openDrawer()">
+  🧺 ตะกร้า <span class="count" id="cartCount">0</span>
+</button>
+
+<div class="overlay" id="overlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-head">
+    <h2>ตะกร้าของคุณ</h2>
+    <button class="drawer-close" onclick="closeDrawer()">✕</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+  <div class="drawer-foot" id="drawerFoot"></div>
+</div>
+
+<!-- Admin login (slide-in side panel) -->
+<div class="overlay" id="loginOverlay" onclick="closeLoginDrawer()"></div>
+<div class="drawer" id="loginDrawer">
+  <div class="drawer-head">
+    <h2>🔐 เข้าสู่ระบบแอดมิน</h2>
+    <button class="drawer-close" onclick="closeLoginDrawer()">✕</button>
+  </div>
+  <div class="drawer-body">
+    <div class="login-icon">🔐</div>
+    <div class="login-sub">สำหรับพนักงานครัว/ผู้ดูแลร้านเท่านั้น</div>
+    <div class="login-error" id="loginError">ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง</div>
+    <form onsubmit="tryLogin(event)">
+      <div class="field">
+        <label>ชื่อผู้ใช้</label>
+        <input id="loginUser" type="text" autocomplete="username" placeholder="กรอกชื่อผู้ใช้">
+      </div>
+      <div class="field">
+        <label>รหัสผ่าน</label>
+        <input id="loginPass" type="password" autocomplete="current-password" placeholder="กรอกรหัสผ่าน">
+      </div>
+      <button class="login-btn" type="submit">เข้าสู่ระบบ</button>
+    </form>
+  </div>
+</div>
+
+<!-- Menu item options picker (customer) -->
+<div class="options-overlay" id="optionsOverlay" onclick="if(event.target===this) closeOptionsModal()">
+  <div class="options-modal-inner">
+    <button class="modal-close" onclick="closeOptionsModal()">✕</button>
+    <div class="options-modal-media" id="optModalMedia"></div>
+    <h3 id="optModalName"></h3>
+    <div class="options-modal-price" id="optModalBasePrice"></div>
+    <div id="optModalGroups"></div>
+    <div class="options-modal-qty">
+      <span>จำนวน</span>
+      <div class="stepper">
+        <button onclick="optModalQty(-1)">−</button>
+        <span class="qty" id="optModalQtyVal">1</span>
+        <button onclick="optModalQty(1)">+</button>
+      </div>
+    </div>
+    <button class="submit-btn" onclick="confirmAddWithOptions()">เพิ่มลงตะกร้า · <span id="optModalTotal">฿0</span></button>
+  </div>
+</div>
+
+<!-- Edit order (admin) -->
+<div class="options-overlay" id="editOrderOverlay" onclick="if(event.target===this) closeEditOrderModal()">
+  <div class="options-modal-inner">
+    <button class="modal-close" onclick="closeEditOrderModal()">✕</button>
+    <h3>แก้ไขออเดอร์ <span id="editOrderTicket" style="font-family:var(--mono); color:var(--turmeric);"></span></h3>
+    <div class="login-sub" id="editOrderWho"></div>
+    <div id="editOrderItems"></div>
+    <div class="total-row" style="margin-top:14px;"><span class="lbl">ยอดรวมใหม่</span><span class="amt" id="editOrderTotal">฿0</span></div>
+    <button class="submit-btn" onclick="saveEditedOrder()">💾 บันทึกการแก้ไข</button>
+  </div>
+</div>
+
+<!-- ================= ADMIN VIEW ================= -->
+<div class="page hidden" id="viewAdmin">
+
+  <!-- Dashboard -->
+  <div id="adminPanel" class="hidden">
+    <div class="admin-head">
+      <div>
+        <h1 id="adminHeadTitle">คิวออเดอร์ครัว</h1>
+        <div class="sub" id="adminHeadSub">อัปเดตแบบเรียลไทม์ — เรียงตามเวลาที่เข้ามา</div>
+      </div>
+      <div class="admin-tools">
+        <button class="tool-btn" id="shopToggleBtn" onclick="toggleShopOpen()">🔴 ปิดรับออเดอร์</button>
+        <button class="tool-btn" id="soundBtn" onclick="toggleSound()">🔊 เสียงแจ้งเตือน: เปิด</button>
+        <button class="tool-btn" onclick="simulateOrder()">🎲 จำลองออเดอร์ใหม่</button>
+        <div class="bell-wrap">
+          <button class="bell" id="bell">🔔<span class="bell-badge hidden" id="bellBadge">0</span></button>
+        </div>
+        <button class="tool-btn logout-btn" onclick="logoutAdmin()">🚪 ออกจากระบบ</button>
+      </div>
+    </div>
+
+    <div class="admin-subnav">
+      <button id="subTabBoard" class="active" onclick="switchAdminTab('board')">📋 คิวออเดอร์</button>
+      <button id="subTabReport" onclick="switchAdminTab('report')">📊 รายงานยอดขาย</button>
+      <button id="subTabManage" onclick="switchAdminTab('manage')">🛠️ จัดการเว็บแอพ</button>
+    </div>
+
+    <!-- Sub-view: order board -->
+    <div id="adminBoardSection">
+      <div class="board">
+        <div class="col">
+          <div class="col-head"><div class="t"><span class="dot new"></span>ออเดอร์ใหม่</div><div class="cnt" id="cntNew">0</div></div>
+          <div id="colNew"></div>
+        </div>
+        <div class="col">
+          <div class="col-head"><div class="t"><span class="dot prep"></span>กำลังทำ</div><div class="cnt" id="cntPrep">0</div></div>
+          <div id="colPrep"></div>
+        </div>
+        <div class="col">
+          <div class="col-head"><div class="t"><span class="dot done"></span>เสร็จแล้ว</div><div class="cnt" id="cntDone">0</div></div>
+          <div id="colDone"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sub-view: sales report -->
+    <div id="adminReportSection" class="hidden">
+      <div class="manage-card">
+        <h3 class="report-section-title" style="margin:0 0 4px;">💰 สรุปยอดขายทั้งหมด</h3>
+        <div class="desc">ภาพรวมยอดขายทั้งหมดที่มีอยู่ในระบบตอนนี้</div>
+        <div class="stat-grid" id="reportStats"></div>
+      </div>
+
+      <div class="manage-card" style="margin-top:18px;">
+        <h3 class="report-section-title" style="margin:0 0 4px;">📆 ดูยอดขายรายวัน</h3>
+        <div class="desc">เลือกวันที่ต้องการ เพื่อดูยอดขายเฉพาะวันนั้น (หรือกดที่แถวในตาราง "ยอดขายรายวัน" ด้านล่างเพื่อดูวันนั้นได้เลย)</div>
+        <div class="field" style="max-width:220px;"><label>เลือกวันที่</label><input id="dailyLookupDate" type="date" onchange="renderDailyLookup()"></div>
+        <div id="dailyLookupResult" style="margin-top:14px;"></div>
+      </div>
+
+      <div class="manage-grid" style="margin-top:18px;">
+        <div class="manage-card">
+          <h3 class="report-section-title" style="margin:0 0 12px;">📅 ยอดขายรายวัน (ทั้งหมด)</h3>
+          <div id="reportDateTable"></div>
+        </div>
+        <div class="manage-card">
+          <h3 class="report-section-title" style="margin:0 0 4px;">🔥 เมนูขายดี</h3>
+          <div class="desc">เรียงตามจำนวนจานที่ขายได้</div>
+          <div id="reportTopItems"></div>
+        </div>
+      </div>
+
+      <div class="manage-card" style="margin-top:18px;">
+        <h3 class="report-section-title" style="margin:0 0 4px;">🔍 ค้นหา/กรองออเดอร์</h3>
+        <div class="desc">ค้นหาด้วยชื่อลูกค้า, สังกัดกอง หรือเลขที่ออเดอร์ กรองตามช่วงวันที่หรือสถานะ</div>
+        <div class="form-grid">
+          <div class="field"><label>ค้นหา</label><input id="searchQuery" type="text" placeholder="ชื่อ / กอง / เลขที่ออเดอร์" oninput="renderSearchResults()"></div>
+          <div class="field"><label>จากวันที่</label><input id="searchDateFrom" type="date" onchange="renderSearchResults()"></div>
+          <div class="field"><label>ถึงวันที่</label><input id="searchDateTo" type="date" onchange="renderSearchResults()"></div>
+          <div class="field">
+            <label>สถานะ</label>
+            <select id="searchStatus" onchange="renderSearchResults()">
+              <option value="">ทั้งหมด</option>
+              <option value="new">ใหม่</option>
+              <option value="preparing">กำลังทำ</option>
+              <option value="done">เสร็จแล้ว</option>
+            </select>
+          </div>
+        </div>
+        <button class="tool-btn" style="margin-top:12px;" onclick="clearSearchFilters()">✕ ล้างตัวกรอง</button>
+        <div id="searchResultsTable" style="margin-top:14px;"></div>
+      </div>
+
+      <p class="footer-note" style="margin-top:18px;">รายงานนับจากออเดอร์ที่ยังอยู่ในระบบระหว่างการใช้งานนี้เท่านั้น (รีเฟรชหน้าเว็บแล้วข้อมูลจะรีเซ็ต)</p>
+    </div>
+
+    <!-- Sub-view: manage everything -->
+    <div id="adminManageSection" class="hidden manage-grid">
+
+      <div class="manage-card">
+        <h3>🏮 ข้อมูลร้าน</h3>
+        <div class="desc">แก้ไขชื่อร้าน แท็กไลน์ วันที่จัดส่ง และข้อความหน้าแรกที่ลูกค้าเห็น</div>
+        <div class="form-grid">
+          <div class="field"><label>ชื่อร้าน</label><input id="cfgShopName" type="text"></div>
+          <div class="field"><label>แท็กไลน์ (แถบเล็กบนหัวเว็บ)</label><input id="cfgShopTag" type="text"></div>
+          <div class="field"><label>ป้ายข้อความเล็กเหนือหัวข้อ</label><input id="cfgHeroEyebrow" type="text"></div>
+          <div class="field"><label>หัวข้อใหญ่หน้าแรก</label><input id="cfgHeroTitle" type="text"></div>
+        </div>
+        <div class="field"><label>📦 วันที่จัดส่ง (แสดงแบบไฮไลท์เด่นชัด — เว้นว่างถ้าไม่ต้องการแสดง)</label><input id="cfgDeliveryDate" type="text" placeholder="เช่น จัดส่งวันที่ 15 สิงหาคม 2569"></div>
+        <div class="field"><label>คำอธิบายใต้หัวข้อ</label><textarea id="cfgHeroDesc"></textarea></div>
+        <button class="save-btn" onclick="saveShopInfo()">💾 บันทึกข้อมูลร้าน</button>
+        <div class="save-msg" id="shopSaveMsg">บันทึกข้อมูลร้านเรียบร้อยแล้ว</div>
+      </div>
+
+      <div class="manage-card">
+        <h3>🍽️ จัดการเมนูอาหาร</h3>
+        <div class="desc">แก้ไขราคา ชื่อ คำอธิบาย หรือลบเมนูที่ไม่ขายแล้ว การเปลี่ยนแปลงจะแสดงในหน้าลูกค้าทันที</div>
+        <div id="menuManageList"></div>
+        <h3 style="margin-top:22px; font-size:15px;">➕ เพิ่มเมนูใหม่</h3>
+        <div class="mm-row" style="margin-bottom:12px;">
+          <div class="field mm-photo-field">
+            <label>รูปเมนู</label>
+            <div class="mm-photo-upload">
+              <label class="mm-photo-thumb" for="newImageInput" id="newImageThumb"><span class="ph">🍽️</span></label>
+              <input type="file" accept="image/*" id="newImageInput" style="display:none" onchange="handleNewImageUpload(this)">
+              <button type="button" class="mm-photo-remove hidden" id="newImageRemoveBtn" onclick="removeNewImage()">ลบรูป</button>
+            </div>
+          </div>
+          <div class="field"><label>ชื่อเมนู</label><input id="newName" type="text" placeholder="เช่น ข้าวซอยไก่"></div>
+          <div class="field"><label>ราคา (บาท)</label><input id="newPrice" type="number" min="0" placeholder="60"></div>
+        </div>
+        <div class="field"><label>คำอธิบาย</label><textarea id="newDesc" placeholder="รายละเอียดสั้นๆ ของเมนู"></textarea></div>
+        <button class="save-btn" onclick="addMenuItem()">➕ เพิ่มลงเมนู</button>
+        <div class="save-msg" id="menuSaveMsg">เพิ่ม/แก้ไขเมนูเรียบร้อยแล้ว</div>
+      </div>
+
+      <div class="manage-card">
+        <h3>👤 บัญชีผู้ดูแลระบบ</h3>
+        <div class="desc">เปลี่ยนชื่อผู้ใช้และรหัสผ่านสำหรับเข้าสู่ระบบแอดมิน (เว้นช่องไหนว่างไว้ = ไม่เปลี่ยนค่านั้น)</div>
+        <div class="form-grid">
+          <div class="field"><label>ชื่อผู้ใช้ใหม่</label><input id="newUser" type="text" placeholder="เว้นว่างถ้าไม่เปลี่ยน"></div>
+          <div class="field"><label>รหัสผ่านใหม่</label><input id="newPass" type="password" placeholder="เว้นว่างถ้าไม่เปลี่ยน"></div>
+          <div class="field"><label>ยืนยันรหัสผ่านใหม่</label><input id="newPassConfirm" type="password"></div>
+        </div>
+        <button class="save-btn" onclick="changeAdminAccount()">💾 บันทึกบัญชี</button>
+        <div class="save-msg" id="acctSaveMsg"></div>
+      </div>
+
+      <div class="manage-card">
+        <h3>🧹 เครื่องมือระบบ</h3>
+        <div class="desc">ล้างประวัติออเดอร์ทั้งหมดในบอร์ด (ใช้เมื่อต้องการเริ่มคิวใหม่ เช่น ขึ้นวันใหม่)</div>
+        <button class="del-btn-lg" onclick="clearAllOrders()">🗑 ล้างออเดอร์ทั้งหมด</button>
+      </div>
+
+      <div class="manage-card">
+        <h3>🔗 เชื่อมต่อ Google Sheet</h3>
+        <div class="desc">เชื่อมเมนูอาหาร, ออเดอร์, และข้อมูลร้านเข้ากับ Google Sheet ผ่าน Google Apps Script Web App URL ของคุณ (ดูวิธี deploy ได้จากไฟล์ google-sheets-backend.gs ที่ให้ไว้)</div>
+        <div class="field"><label>Google Apps Script Web App URL</label><input id="gasUrl" type="text" placeholder="https://script.google.com/macros/s/xxxxx/exec"></div>
+        <div class="sync-status-row">
+          <span class="sync-dot off" id="syncDot"></span>
+          <span id="syncStatusText">ยังไม่ได้เชื่อมต่อ</span>
+        </div>
+        <div class="sync-actions">
+          <button class="save-btn" onclick="connectGoogleSheet()">🔌 เชื่อมต่อ</button>
+          <button class="tool-btn" onclick="manualSync()">🔄 ซิงค์ตอนนี้</button>
+          <button class="tool-btn logout-btn" onclick="disconnectGoogleSheet()">✂️ ยกเลิกการเชื่อมต่อ</button>
+        </div>
+        <div class="save-msg" id="sheetSaveMsg"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="toast-stack" id="toastStack"></div>
+
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-modal">
+    <div class="icon">⚠️</div>
+    <div class="msg" id="confirmMessage">ต้องการดำเนินการต่อใช่หรือไม่?</div>
+    <div class="btn-row">
+      <button class="confirm-cancel" onclick="closeConfirm()">ยกเลิก</button>
+      <button class="confirm-ok" onclick="runConfirm()">ยืนยัน</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------------- Menu data ---------------- */
+const MENU = [
+  {id:1,image:null,name:'ผัดไทยกุ้งสด',desc:'เส้นจันท์ผัดซอสมะขามสูตรโบราณ ใส่กุ้งตัวโต',price:65},
+  {id:2,image:null,name:'ข้าวเหนียวมะม่วง',desc:'มะม่วงน้ำดอกไม้สุกหวาน ราดกะทิข้น',price:55},
+  {id:3,image:null,name:'ต้มยำกุ้งน้ำข้น',desc:'รสจัดจ้าน เปรี้ยวเผ็ดกำลังดี ใส่กุ้งแม่น้ำ',price:90},
+  {id:4,image:null,name:'กะเพราหมูสับไข่ดาว',desc:'ผัดร้อนๆ ใบกะเพราสด เสิร์ฟพร้อมไข่ดาวกรอบ',price:60},
+  {id:5,image:null,name:'ยำวุ้นเส้นทะเล',desc:'กุ้ง หมึก หมูสับ คลุกเคล้าน้ำยำรสแซ่บ',price:70},
+  {id:6,image:null,name:'ส้มตำไทย',desc:'มะละกอสับสด รสเปรี้ยวหวานเผ็ดตัดกันลงตัว',price:50},
+  {id:7,image:null,name:'ปีกไก่ทอดน้ำปลา',desc:'หมักน้ำปลาข้ามคืน ทอดกรอบนอกนุ่มใน',price:65},
+  {id:8,image:null,name:'เกี๊ยวซ่าทอด',desc:'ไส้หมูแน่นๆ ทอดกรอบ เสิร์ฟพร้อมน้ำจิ้ม',price:45},
+  {id:9,image:null,name:'ข้าวผัดปูไข่ดอง',desc:'เนื้อปูล้วนผัดกับข้าวหอมมะลิ ไข่ดองเค็มมัน',price:80},
+  {id:10,image:null,name:'ชาไทยเย็น',desc:'ชงเข้มข้น หวานมันแบบต้นตำรับ',price:35},
+  {id:11,image:null,name:'น้ำมะนาวโซดา',desc:'สดชื่น ซ่าเบาๆ คลายร้อน',price:30},
+  {id:12,image:null,name:'โค้กเย็น',desc:'เสิร์ฟเย็นเจี๊ยบพร้อมน้ำแข็ง',price:20},
+];
+
+/* ---------------- State ---------------- */
+let cart = [];               // array of {cartId, menuId, name, image, selections, selKey, selectionLabel, unitPrice, qty}
+let cartLineSeq = 1;
+let orders = [];            // {id, ticketNo, items, total, name, note, status, time}
+let ticketCounter = 40;
+let unreadCount = 0;
+let soundOn = true;
+let orderIdSeq = 1;
+let isAdminAuthed = false;
+let adminUser = 'admin';
+let adminPassHash = null; // SHA-256 hash of the password (never store plaintext)
+let menuIdSeq = 13;
+let shopOpen = true;
+
+async function sha256Hex(text){
+  if(window.crypto && window.crypto.subtle){
+    try{
+      const enc = new TextEncoder().encode(text);
+      const buf = await crypto.subtle.digest('SHA-256', enc);
+      return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+    }catch(e){ /* fall through to fallback hash below */ }
+  }
+  // Fallback (non-cryptographic) hash — only used if Web Crypto API is unavailable in this environment
+  let h = 5381;
+  for(let i=0;i<text.length;i++){ h = ((h*33) ^ text.charCodeAt(i)) >>> 0; }
+  return 'fb' + h.toString(16).padStart(8,'0');
+}
+async function ensureDefaultAdminHash(){
+  if(!adminPassHash) adminPassHash = await sha256Hex('1234');
+}
+ensureDefaultAdminHash();
+
+let SHOP = {
+  name: 'M-Kitchen',
+  tag: 'STREET FOOD · เปิดทุกวัน 10:00–22:00',
+  heroEyebrow: '🏮 ตลาดโต้รุ่งออนไลน์',
+  heroTitle: 'หิวเมื่อไหร่ สั่งป้าแดงเมื่อนั้น',
+  heroDesc: 'อาหารสตรีทฟู้ดตำรับดั้งเดิม ปรุงสดใหม่ทุกจาน ส่งตรงจากเตาถึงโต๊ะคุณ กดเลือกเมนู ใส่ตะกร้า แล้วยืนยันออเดอร์ได้เลย',
+  deliveryDate: ''
+};
+
+/* ---------------- Google Sheets sync state ---------------- */
+// เมื่อ deploy Google Apps Script เสร็จแล้ว วาง Web App URL ตรงนี้เพื่อให้ "ทุกคน"
+// ที่เปิดเว็บนี้ (ทั้งลูกค้าและแอดมิน) เชื่อมต่อ Google Sheet อัตโนมัติทันทีที่โหลดหน้า
+// — จำเป็นมาก เพราะออเดอร์จากฝั่งลูกค้าต้องซิงค์ขึ้นชีตด้วย ไม่ใช่แค่ฝั่งแอดมิน
+// ถ้าเว้นว่างไว้ ระบบจะทำงานแบบไม่ผูกฐานข้อมูล (เก็บในหน่วยความจำเบราว์เซอร์เหมือนเดิม)
+// และแอดมินสามารถกรอก URL ผ่านหน้า "จัดการเว็บแอพ" เพื่อทดสอบเฉพาะเบราว์เซอร์ตัวเองได้
+const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycby2Z_RyFn0CzBuGUh6mxwuWD3noWPvZ53RCf37hxRj-ydqfIzqiEmKoNVH1qHADhgoU/exec';
+
+let GAS_URL = null;
+let sheetConnected = false;
+let syncPollTimer = null;
+const SHEET_POLL_MS = 10000;
+const MAX_SHEET_IMAGE_CHARS = 45000; // Google Sheets cell limit ~50k chars
+
+/* ---------------- Clock ---------------- */
+function tickClock(){
+  const el = document.getElementById('clock');
+  el.textContent = new Date().toLocaleTimeString('th-TH',{hour12:false});
+}
+setInterval(tickClock, 1000); tickClock();
+
+/* ---------------- View switching ---------------- */
+function updateAdminTabLabel(){
+  document.getElementById('tabAdminLabel').textContent = isAdminAuthed ? '🧑‍🍳 แอดมิน' : '🔐 เข้าสู่ระบบ';
+}
+
+function switchView(view){
+  if(view==='admin' && !isAdminAuthed){
+    openLoginDrawer();
+    return; // stay on current page underneath, just show the login drawer
+  }
+  document.getElementById('viewCustomer').classList.toggle('hidden', view!=='customer');
+  document.getElementById('viewAdmin').classList.toggle('hidden', view!=='admin');
+  document.getElementById('tabCustomer').classList.toggle('active', view==='customer');
+  document.getElementById('tabAdmin').classList.toggle('active', view==='admin');
+  document.getElementById('cartFab').style.display = view==='customer' ? 'flex' : 'none';
+  if(view==='admin'){
+    document.getElementById('adminPanel').classList.remove('hidden');
+    updateAdminTabLabel();
+    unreadCount = 0; updateBellBadge(); resetTitle();
+  }
+}
+
+function openLoginDrawer(){
+  document.getElementById('loginOverlay').classList.add('open');
+  document.getElementById('loginDrawer').classList.add('open');
+  document.getElementById('loginError').classList.remove('show');
+  setTimeout(()=>{ const el = document.getElementById('loginUser'); if(el) el.focus(); }, 150);
+}
+function closeLoginDrawer(){
+  document.getElementById('loginOverlay').classList.remove('open');
+  document.getElementById('loginDrawer').classList.remove('open');
+}
+
+function switchAdminTab(tab){
+  document.getElementById('subTabBoard').classList.toggle('active', tab==='board');
+  document.getElementById('subTabReport').classList.toggle('active', tab==='report');
+  document.getElementById('subTabManage').classList.toggle('active', tab==='manage');
+  document.getElementById('adminBoardSection').classList.toggle('hidden', tab!=='board');
+  document.getElementById('adminReportSection').classList.toggle('hidden', tab!=='report');
+  document.getElementById('adminManageSection').classList.toggle('hidden', tab!=='manage');
+  if(tab==='report'){ renderReport(); }
+  if(tab==='manage'){ populateManageForms(); renderMenuManager(); }
+}
+
+async function tryLogin(e){
+  e.preventDefault();
+  const user = document.getElementById('loginUser').value.trim();
+  const pass = document.getElementById('loginPass').value;
+  const errEl = document.getElementById('loginError');
+  await ensureDefaultAdminHash();
+  const enteredHash = await sha256Hex(pass);
+  if(user===adminUser && enteredHash===adminPassHash){
+    isAdminAuthed = true;
+    errEl.classList.remove('show');
+    document.getElementById('loginUser').value = '';
+    document.getElementById('loginPass').value = '';
+    closeLoginDrawer();
+    switchView('admin');
+    renderBoard();
+    updateAdminTabBadge();
+    if(unreadCount>0){
+      updateBellBadge();
+      ringBell();
+      showToast('👋 ยินดีต้อนรับกลับ', `มีออเดอร์ใหม่รอดำเนินการอยู่ ${unreadCount} รายการ`);
+    }
+    unreadCount = 0; updateBellBadge(); resetTitle();
+  } else {
+    errEl.classList.add('show');
+  }
+}
+
+function logoutAdmin(){
+  isAdminAuthed = false;
+  updateAdminTabLabel();
+  document.getElementById('loginPass').value = '';
+  document.getElementById('loginError').classList.remove('show');
+  switchView('customer');
+}
+
+/* ---------------- Menu render ---------------- */
+/* ---------------- Daily stock limit helpers ---------------- */
+function getSoldToday(menuId){
+  return orders.reduce((sum,o)=> sum + o.items.filter(i=>i.menuId===menuId).reduce((s,i)=>s+i.qty,0), 0);
+}
+function getRemainingStock(m){
+  if(m.dailyLimit==null || m.dailyLimit===undefined) return Infinity;
+  const soldToday = getSoldToday(m.id);
+  const inCartQty = cart.filter(l=>l.menuId===m.id).reduce((s,l)=>s+l.qty,0);
+  return Math.max(0, m.dailyLimit - soldToday - inCartQty);
+}
+function isItemSoldOut(m){
+  return m.available===false || getRemainingStock(m)<=0;
+}
+
+function renderMenu(){
+  const grid = document.getElementById('menuGrid');
+  const items = MENU;
+  grid.innerHTML = items.map(m=>{
+    const hasOptions = m.optionGroups && m.optionGroups.length>0;
+    const isSoldOut = isItemSoldOut(m);
+    const remaining = getRemainingStock(m);
+    const showStockNote = m.dailyLimit!=null && !isSoldOut && remaining <= 10;
+    const footControls = hasOptions ? `
+        <button class="opt-select-btn" onclick="openOptionsModal(${m.id})">🎛️ เลือกตัวเลือก & ใส่ตะกร้า</button>
+      ` : `
+        <div class="dish-foot">
+          <div class="stepper">
+            <button onclick="changeQty(${m.id},-1)">−</button>
+            <span class="qty" id="qty-${m.id}">${getSimpleLineQty(m.id)}</span>
+            <button onclick="changeQty(${m.id},1)">+</button>
+          </div>
+          <button class="add-btn" onclick="addToCart(${m.id})">ใส่ตะกร้า</button>
+        </div>
+      `;
+    return `
+    <div class="dish ${isSoldOut?'sold-out':''}">
+      <div class="dish-media">
+        ${isSoldOut ? `<span class="sold-out-badge">หมดวันนี้</span>` : ''}
+        ${m.image ? `<img src="${m.image}" alt="${m.name}">` : `<span class="placeholder">🍽️</span>`}
+      </div>
+      <div class="dish-body">
+        <div class="dish-top">
+          <h3>${m.name}</h3>
+          <div class="dish-price">฿${m.price}${hasOptions?'+':''}</div>
+        </div>
+        <p>${m.desc}</p>
+        ${showStockNote ? `<div class="stock-note">เหลืออีก ${remaining} จานวันนี้</div>` : ''}
+        ${footControls}
+      </div>
+    </div>
+  `;
+  }).join('');
+}
+
+/* ---------------- Cart logic (simple items, no option groups) ---------------- */
+function getSimpleLine(menuId){
+  return cart.find(l=>l.menuId===menuId && l.selKey==='{}');
+}
+function getSimpleLineQty(menuId){
+  const line = getSimpleLine(menuId);
+  return line ? line.qty : 0;
+}
+function changeQty(id, delta){
+  const m = MENU.find(x=>x.id===id);
+  if(!m) return;
+  if(delta>0 && m.available===false){
+    showToast('❌ เมนูนี้หมดชั่วคราว', `"${m.name}" ยังไม่พร้อมจำหน่ายในตอนนี้`);
+    return;
+  }
+  if(delta>0 && getRemainingStock(m)<=0){
+    showToast('❌ ครบโควตาต่อวันแล้ว', `"${m.name}" หมดจำนวนที่จำกัดไว้วันนี้แล้ว`);
+    return;
+  }
+  let line = getSimpleLine(id);
+  if(!line && delta>0){
+    cart.push({ cartId:'c'+(cartLineSeq++), menuId:id, name:m.name, image:m.image, selections:{}, selKey:'{}', selectionLabel:'', unitPrice:m.price, qty:1 });
+  } else if(line){
+    line.qty = Math.max(0, line.qty+delta);
+    if(line.qty===0) cart = cart.filter(l=>l!==line);
+  }
+  const q = document.getElementById('qty-'+id);
+  if(q) q.textContent = getSimpleLineQty(id);
+  updateCartCount();
+}
+function addToCart(id){
+  const m = MENU.find(x=>x.id===id);
+  if(!m) return;
+  if(m.optionGroups && m.optionGroups.length){ openOptionsModal(id); return; }
+  changeQty(id, 1);
+  renderDrawer();
+  const fab = document.getElementById('cartFab');
+  fab.style.transform='scale(1.08)';
+  setTimeout(()=>fab.style.transform='', 150);
+}
+function cartTotal(){ return cart.reduce((s,l)=>s+l.unitPrice*l.qty,0); }
+function updateCartCount(){
+  const n = cart.reduce((a,l)=>a+l.qty,0);
+  document.getElementById('cartCount').textContent = n;
+}
+function changeLineQty(cartId, delta){
+  const line = cart.find(l=>l.cartId===cartId);
+  if(!line) return;
+  line.qty = Math.max(0, line.qty+delta);
+  if(line.qty===0) cart = cart.filter(l=>l!==line);
+  renderDrawer();
+  renderMenu();
+  updateCartCount();
+}
+function removeLine(cartId){
+  cart = cart.filter(l=>l.cartId!==cartId);
+  renderDrawer();
+  renderMenu();
+  updateCartCount();
+}
+
+function openDrawer(){
+  renderDrawer();
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById('drawer').classList.add('open');
+}
+function closeDrawer(){
+  document.getElementById('overlay').classList.remove('open');
+  document.getElementById('drawer').classList.remove('open');
+}
+
+function renderDrawer(){
+  const body = document.getElementById('drawerBody');
+  const foot = document.getElementById('drawerFoot');
+
+  if(cart.length===0){
+    body.innerHTML = `<div class="cart-empty">ตะกร้ายังว่างอยู่ 🧺<br>เลือกเมนูที่ถูกใจแล้วกด "ใส่ตะกร้า" ได้เลย</div>`;
+    foot.innerHTML = `<button class="submit-btn" disabled>เลือกเมนูก่อนสั่งอาหาร</button>`;
+    return;
+  }
+
+  body.innerHTML = cart.map(l=>`
+    <div class="cart-item">
+      <div class="ic">${l.image ? `<img src="${l.image}" alt="${l.name}">` : '🍽️'}</div>
+      <div class="info">
+        <div class="n">${l.name}</div>
+        ${l.selectionLabel ? `<div class="opts-note">${l.selectionLabel}</div>` : ''}
+        <div class="p">฿${l.unitPrice} × ${l.qty} = ฿${l.unitPrice*l.qty}</div>
+      </div>
+      <div class="ctl">
+        <div class="stepper">
+          <button onclick="changeLineQty('${l.cartId}',-1)">−</button>
+          <span class="qty">${l.qty}</span>
+          <button onclick="changeLineQty('${l.cartId}',1)">+</button>
+        </div>
+      </div>
+    </div>
+  `).join('') + `
+    <div class="field">
+      <label>ชื่อลูกค้า</label>
+      <input id="custName" type="text" placeholder="เช่น คุณเอ">
+    </div>
+    <div class="field">
+      <label>สังกัดกอง</label>
+      <input id="custDept" type="text" placeholder="เช่น กองสาธารณสุขและสิ่งแวดล้อม">
+    </div>
+    <div class="field">
+      <label>หมายเหตุถึงครัว (ถ้ามี)</label>
+      <textarea id="custNote" placeholder="เช่น ไม่ใส่ผักชี, เผ็ดน้อย"></textarea>
+    </div>
+  `;
+
+  const total = cartTotal();
+  foot.innerHTML = `
+    <div class="total-row"><span class="lbl">ยอดรวม</span><span class="amt">฿${total}</span></div>
+    <button class="submit-btn" onclick="submitOrder()">ยืนยันสั่งอาหาร</button>
+  `;
+}
+
+/* ---------------- Options picker modal (customer) ---------------- */
+let optModalItem = null;
+let optModalSelections = {};
+let optModalQtyValue = 1;
+
+function openOptionsModal(menuId){
+  const m = MENU.find(x=>x.id===menuId);
+  if(!m) return;
+  if(m.available===false){
+    showToast('❌ เมนูนี้หมดชั่วคราว', `"${m.name}" ยังไม่พร้อมจำหน่ายในตอนนี้`);
+    return;
+  }
+  if(getRemainingStock(m)<=0){
+    showToast('❌ ครบโควตาต่อวันแล้ว', `"${m.name}" หมดจำนวนที่จำกัดไว้วันนี้แล้ว`);
+    return;
+  }
+  optModalItem = m;
+  optModalQtyValue = 1;
+  optModalSelections = {};
+  (m.optionGroups||[]).forEach(g=>{
+    if(g.type==='single' && g.required && g.choices.length){
+      optModalSelections[g.id] = [g.choices[0].id];
+    } else {
+      optModalSelections[g.id] = [];
+    }
+  });
+  renderOptionsModal();
+  document.getElementById('optionsOverlay').classList.add('open');
+}
+function closeOptionsModal(){
+  document.getElementById('optionsOverlay').classList.remove('open');
+  optModalItem = null;
+}
+
+function renderOptionsModal(){
+  if(!optModalItem) return;
+  const m = optModalItem;
+  document.getElementById('optModalMedia').innerHTML = m.image ? `<img src="${m.image}" alt="${m.name}">` : `<span class="placeholder">🍽️</span>`;
+  document.getElementById('optModalName').textContent = m.name;
+  document.getElementById('optModalBasePrice').textContent = `เริ่มต้น ฿${m.price}`;
+  document.getElementById('optModalGroups').innerHTML = (m.optionGroups||[]).map(g=>optionGroupPickerHTML(g)).join('');
+  document.getElementById('optModalQtyVal').textContent = optModalQtyValue;
+  updateOptModalTotal();
+}
+
+function optionGroupPickerHTML(g){
+  const selected = optModalSelections[g.id]||[];
+  const inputType = g.type==='single' ? 'radio' : 'checkbox';
+  return `
+    <div class="opt-picker-group">
+      <div class="opt-picker-head">${g.name}${g.required?' <span class="req-star">*จำเป็น</span>':''}</div>
+      ${g.choices.map(c=>`
+        <label class="opt-picker-choice">
+          <input type="${inputType}" name="optgroup-${g.id}" ${selected.includes(c.id)?'checked':''} onchange="onOptionPick('${g.id}','${c.id}', this.checked, '${g.type}')">
+          <span>${c.name}</span>
+          ${c.priceDelta ? `<span class="opt-price">+฿${c.priceDelta}</span>` : ''}
+        </label>
+      `).join('')}
+    </div>
+  `;
+}
+
+function onOptionPick(groupId, choiceId, checked, type){
+  if(type==='single'){
+    optModalSelections[groupId] = checked ? [choiceId] : [];
+  } else {
+    const cur = optModalSelections[groupId] || [];
+    if(checked){ if(!cur.includes(choiceId)) cur.push(choiceId); }
+    else { const idx = cur.indexOf(choiceId); if(idx>-1) cur.splice(idx,1); }
+    optModalSelections[groupId] = cur;
+  }
+  updateOptModalTotal();
+}
+
+function optModalQty(delta){
+  optModalQtyValue = Math.max(1, optModalQtyValue+delta);
+  document.getElementById('optModalQtyVal').textContent = optModalQtyValue;
+  updateOptModalTotal();
+}
+
+function computeUnitPrice(m, selections){
+  let price = m.price;
+  (m.optionGroups||[]).forEach(g=>{
+    (selections[g.id]||[]).forEach(cid=>{
+      const choice = g.choices.find(c=>c.id===cid);
+      if(choice) price += Number(choice.priceDelta)||0;
+    });
+  });
+  return price;
+}
+function selectionsLabel(m, selections){
+  const parts = [];
+  (m.optionGroups||[]).forEach(g=>{
+    (selections[g.id]||[]).forEach(cid=>{
+      const choice = g.choices.find(c=>c.id===cid);
+      if(choice) parts.push(choice.priceDelta ? `${choice.name} (+฿${choice.priceDelta})` : choice.name);
+    });
+  });
+  return parts.join(', ');
+}
+function updateOptModalTotal(){
+  if(!optModalItem) return;
+  const unit = computeUnitPrice(optModalItem, optModalSelections);
+  document.getElementById('optModalTotal').textContent = `฿${unit*optModalQtyValue}`;
+}
+
+function confirmAddWithOptions(){
+  const m = optModalItem;
+  if(!m) return;
+  for(const g of (m.optionGroups||[])){
+    if(g.required && (!optModalSelections[g.id] || optModalSelections[g.id].length===0)){
+      showToast('⚠️ กรุณาเลือกตัวเลือกให้ครบ', `กรุณาเลือก "${g.name}" ก่อนเพิ่มลงตะกร้า`);
+      return;
+    }
+  }
+  const unitPrice = computeUnitPrice(m, optModalSelections);
+  const label = selectionsLabel(m, optModalSelections);
+  const selKey = JSON.stringify(optModalSelections);
+  let line = cart.find(l=>l.menuId===m.id && l.selKey===selKey);
+  if(line){
+    line.qty += optModalQtyValue;
+  } else {
+    cart.push({
+      cartId: 'c'+(cartLineSeq++),
+      menuId: m.id,
+      name: m.name,
+      image: m.image,
+      selections: JSON.parse(JSON.stringify(optModalSelections)),
+      selKey,
+      selectionLabel: label,
+      unitPrice,
+      qty: optModalQtyValue
+    });
+  }
+  updateCartCount();
+  closeOptionsModal();
+  renderDrawer();
+  showToast('✅ เพิ่มลงตะกร้าแล้ว', `${m.name}${label?' · '+label:''}`);
+}
+
+/* ---------------- Submit order ---------------- */
+function submitOrder(){
+  if(cart.length===0) return;
+  if(!shopOpen){
+    showToast('🔴 ร้านปิดรับออเดอร์ชั่วคราว', 'ขออภัย ขณะนี้ยังไม่สามารถสั่งอาหารได้ กรุณาลองใหม่อีกครั้ง');
+    return;
+  }
+  const nameInput = document.getElementById('custName');
+  const name = (nameInput && nameInput.value.trim()) || 'ลูกค้าไม่ระบุชื่อ';
+  const dept = (document.getElementById('custDept')||{}).value.trim() || '';
+  const note = (document.getElementById('custNote')||{}).value || '';
+
+  const orderItems = cart.map(l=>({ menuId:l.menuId, name:l.name, price:l.unitPrice, qty:l.qty, options:l.selectionLabel||'' }));
+
+  ticketCounter++;
+  const order = {
+    id: orderIdSeq++,
+    ticketNo: '#' + String(ticketCounter).padStart(3,'0'),
+    items: orderItems,
+    total: cartTotal(),
+    name,
+    dept,
+    note,
+    status: 'new',
+    time: new Date()
+  };
+  orders.unshift(order);
+
+  // reset cart
+  cart = [];
+  updateCartCount();
+  renderMenu();
+
+  // confirmation inside drawer
+  document.getElementById('drawerBody').innerHTML = `
+    <div class="confirm-box">
+      <div class="tik">✅</div>
+      <div>ส่งออเดอร์เรียบร้อย!</div>
+      <div class="no">${order.ticketNo}</div>
+      <p>ครัวได้รับออเดอร์ของคุณแล้ว กรุณารอสักครู่นะคะ</p>
+      <button onclick="closeDrawer()">ปิดหน้าต่าง</button>
+    </div>
+  `;
+  document.getElementById('drawerFoot').innerHTML = '';
+
+  const sheetOrder = { ...order, time: order.time.toISOString() };
+  syncFireAndForget('saveOrder', { order: sheetOrder });
+
+  notifyNewOrder(order);
+}
+
+/* ---------------- Notification system ---------------- */
+function notifyNewOrder(order){
+  unreadCount++;
+  renderBoard();
+  renderReport();
+
+  if(!isAdminAuthed){
+    // Order details stay hidden until someone logs in as admin.
+    return;
+  }
+  updateBellBadge();
+  updateAdminTabBadge();
+  ringBell();
+  playBeep();
+  showToast('🔔 ออเดอร์ใหม่เข้ามา!', `${order.ticketNo} · ${order.name} · ฿${order.total}`);
+  flashTitle();
+}
+
+function updateBellBadge(){
+  const b = document.getElementById('bellBadge');
+  if(unreadCount>0){ b.textContent = unreadCount; b.classList.remove('hidden'); }
+  else { b.classList.add('hidden'); }
+}
+function updateAdminTabBadge(){
+  const b = document.getElementById('adminTabBadge');
+  const total = orders.filter(o=>o.status==='new').length;
+  if(total>0){ b.style.display='inline-flex'; b.textContent = total; }
+  else { b.style.display='none'; }
+}
+function ringBell(){
+  const bell = document.getElementById('bell');
+  bell.classList.remove('ring'); void bell.offsetWidth; bell.classList.add('ring');
+}
+function toggleSound(){
+  soundOn = !soundOn;
+  document.getElementById('soundBtn').textContent = soundOn ? '🔊 เสียงแจ้งเตือน: เปิด' : '🔇 เสียงแจ้งเตือน: ปิด';
+}
+function playBeep(){
+  if(!soundOn) return;
+  try{
+    const ctx = new (window.AudioContext||window.webkitAudioContext)();
+    const notes = [880, 1108];
+    notes.forEach((freq,i)=>{
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime + i*0.14);
+      gain.gain.linearRampToValueAtTime(0.18, ctx.currentTime + i*0.14 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i*0.14 + 0.28);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + i*0.14);
+      osc.stop(ctx.currentTime + i*0.14 + 0.3);
+    });
+  }catch(e){ /* audio not available */ }
+}
+function showToast(title, sub){
+  const stack = document.getElementById('toastStack');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = `<div class="tt">${title}</div><div class="ts">${sub}</div>`;
+  stack.appendChild(el);
+  setTimeout(()=>{ el.style.transition='opacity .3s ease'; el.style.opacity='0'; setTimeout(()=>el.remove(),300); }, 4200);
+}
+let titleFlashTimer = null;
+const ORIGINAL_TITLE = document.title;
+function flashTitle(){
+  if(!document.hidden) return;
+  let on = false;
+  clearInterval(titleFlashTimer);
+  titleFlashTimer = setInterval(()=>{
+    document.title = on ? ORIGINAL_TITLE : `🔔 ออเดอร์ใหม่ (${unreadCount})`;
+    on = !on;
+  }, 900);
+}
+function resetTitle(){ clearInterval(titleFlashTimer); document.title = ORIGINAL_TITLE; }
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) resetTitle(); });
+
+/* ---------------- Admin board ---------------- */
+function fmtTime(d){ return d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}); }
+
+/* ---------------- Custom confirm modal ---------------- */
+let pendingConfirmAction = null;
+function showConfirm(message, onConfirm){
+  pendingConfirmAction = onConfirm;
+  document.getElementById('confirmMessage').textContent = message;
+  document.getElementById('confirmOverlay').classList.add('open');
+}
+function closeConfirm(){
+  document.getElementById('confirmOverlay').classList.remove('open');
+  pendingConfirmAction = null;
+}
+function runConfirm(){
+  const action = pendingConfirmAction;
+  closeConfirm();
+  if(action) action();
+}
+
+function ticketHTML(o, fresh){
+  const itemsHTML = o.items.map(i=>`<div class="row"><span>${i.qty}× ${i.name}</span><span>฿${i.price*i.qty}</span></div>${i.options ? `<div class="t-opts">${i.options}</div>` : ''}`).join('');
+  let statusBtn = '';
+  if(o.status==='new'){
+    statusBtn = `<button class="btn-prep" onclick="setStatus(${o.id},'preparing')">▶ เริ่มทำ</button>`;
+  } else if(o.status==='preparing'){
+    statusBtn = `<button class="btn-done" onclick="setStatus(${o.id},'done')">✓ เสร็จแล้ว</button>`;
+  } else {
+    statusBtn = `<button class="btn-clear" onclick="deleteOrder(${o.id})">📥 เก็บตั๋ว</button>`;
+  }
+  const deleteBtn = o.status!=='done'
+    ? `<button class="btn-del" onclick="deleteOrder(${o.id})" title="ลบออเดอร์นี้">🗑</button>`
+    : '';
+  const editBtn = o.status!=='done'
+    ? `<button class="btn-del" onclick="openEditOrderModal(${o.id})" title="แก้ไขออเดอร์นี้">✏️</button>`
+    : '';
+  return `
+    <div class="ticket ${fresh?'fresh':''}">
+      <div class="t-head"><span class="no">${o.ticketNo}</span><span class="time">${fmtTime(o.time)}</span></div>
+      <div class="t-who">👤 ${o.name}${o.dept ? ` <span class="t-dept">· ${o.dept}</span>` : ''}</div>
+      <div class="t-items">${itemsHTML}</div>
+      ${o.note ? `<div class="t-note">📝 ${o.note}</div>` : ''}
+      <div class="t-total"><span>รวม</span><span>฿${o.total}</span></div>
+      <div class="t-actions">${statusBtn}${editBtn}${deleteBtn}</div>
+    </div>
+  `;
+}
+
+let lastFreshId = null;
+function renderBoard(){
+  const newOrders = orders.filter(o=>o.status==='new');
+  const prepOrders = orders.filter(o=>o.status==='preparing');
+  const doneOrders = orders.filter(o=>o.status==='done');
+
+  document.getElementById('cntNew').textContent = newOrders.length;
+  document.getElementById('cntPrep').textContent = prepOrders.length;
+  document.getElementById('cntDone').textContent = doneOrders.length;
+
+  document.getElementById('colNew').innerHTML = newOrders.length
+    ? newOrders.map(o=>ticketHTML(o, o.id===lastFreshId)).join('')
+    : `<div class="col-empty">ยังไม่มีออเดอร์ใหม่</div>`;
+  document.getElementById('colPrep').innerHTML = prepOrders.length
+    ? prepOrders.map(o=>ticketHTML(o,false)).join('')
+    : `<div class="col-empty">ยังไม่มีรายการที่กำลังทำ</div>`;
+  document.getElementById('colDone').innerHTML = doneOrders.length
+    ? doneOrders.map(o=>ticketHTML(o,false)).join('')
+    : `<div class="col-empty">ยังไม่มีออเดอร์ที่เสร็จ</div>`;
+
+  if(isAdminAuthed) updateAdminTabBadge();
+  lastFreshId = null;
+}
+function setStatus(id, status){
+  const o = orders.find(x=>x.id===id);
+  if(o) o.status = status;
+  renderBoard();
+  renderReport();
+  syncFireAndForget('updateOrderStatus', { id, status });
+}
+function deleteOrder(id){
+  const o = orders.find(x=>x.id===id);
+  if(!o) return;
+  showConfirm(`ต้องการลบออเดอร์ ${o.ticketNo} (${o.name}) ใช่หรือไม่? การกระทำนี้ย้อนกลับไม่ได้`, ()=>{
+    orders = orders.filter(x=>x.id!==id);
+    renderBoard();
+    renderReport();
+    syncFireAndForget('deleteOrder', { id });
+  });
+}
+
+/* ---------------- Edit already-placed order (admin) ---------------- */
+let editOrderId = null;
+let editOrderItemsDraft = [];
+
+function openEditOrderModal(id){
+  const o = orders.find(x=>x.id===id);
+  if(!o) return;
+  editOrderId = id;
+  editOrderItemsDraft = JSON.parse(JSON.stringify(o.items));
+  renderEditOrderModal();
+  document.getElementById('editOrderOverlay').classList.add('open');
+}
+function closeEditOrderModal(){
+  document.getElementById('editOrderOverlay').classList.remove('open');
+  editOrderId = null;
+}
+function renderEditOrderModal(){
+  const o = orders.find(x=>x.id===editOrderId);
+  if(!o) return;
+  document.getElementById('editOrderTicket').textContent = o.ticketNo;
+  document.getElementById('editOrderWho').textContent = `${o.name}${o.dept ? ' · '+o.dept : ''}`;
+  document.getElementById('editOrderItems').innerHTML = editOrderItemsDraft.length ? editOrderItemsDraft.map((it,idx)=>`
+    <div class="cart-item">
+      <div class="info">
+        <div class="n">${it.name}</div>
+        ${it.options ? `<div class="opts-note">${it.options}</div>` : ''}
+        <div class="p">฿${it.price} × ${it.qty} = ฿${it.price*it.qty}</div>
+      </div>
+      <div class="ctl">
+        <div class="stepper">
+          <button onclick="editOrderQty(${idx},-1)">−</button>
+          <span class="qty">${it.qty}</span>
+          <button onclick="editOrderQty(${idx},1)">+</button>
+        </div>
+      </div>
+    </div>
+  `).join('') : `<div class="cart-empty">ไม่มีรายการเหลืออยู่ — ถ้าต้องการลบทั้งออเดอร์ ให้ปิดหน้าต่างนี้แล้วใช้ปุ่มลบออเดอร์แทน</div>`;
+  const total = editOrderItemsDraft.reduce((s,it)=>s+it.price*it.qty,0);
+  document.getElementById('editOrderTotal').textContent = `฿${total}`;
+}
+function editOrderQty(idx, delta){
+  editOrderItemsDraft[idx].qty = Math.max(0, editOrderItemsDraft[idx].qty+delta);
+  if(editOrderItemsDraft[idx].qty===0) editOrderItemsDraft.splice(idx,1);
+  renderEditOrderModal();
+}
+function saveEditedOrder(){
+  const o = orders.find(x=>x.id===editOrderId);
+  if(!o) return;
+  if(editOrderItemsDraft.length===0){
+    showToast('⚠️ ออเดอร์ต้องมีอย่างน้อย 1 รายการ', 'ถ้าต้องการลบทั้งออเดอร์ ให้ใช้ปุ่มลบออเดอร์ (🗑) แทน');
+    return;
+  }
+  o.items = editOrderItemsDraft;
+  o.total = editOrderItemsDraft.reduce((s,it)=>s+it.price*it.qty,0);
+  closeEditOrderModal();
+  renderBoard();
+  renderReport();
+  showToast('✅ แก้ไขออเดอร์แล้ว', `${o.ticketNo} · ยอดใหม่ ฿${o.total}`);
+  syncFireAndForget('updateOrderItems', { id:o.id, items:o.items, total:o.total });
+}
+
+/* ---------------- Google Sheets sync ---------------- */
+async function gasGet(action){
+  const res = await fetch(`${GAS_URL}${GAS_URL.includes('?')?'&':'?'}action=${action}`);
+  if(!res.ok) throw new Error('HTTP '+res.status);
+  const data = await res.json();
+  if(data && data.ok === false) throw new Error(data.error || 'unknown error');
+  return data;
+}
+async function gasPost(action, payload){
+  const res = await fetch(GAS_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // avoids CORS preflight on Apps Script
+    body: JSON.stringify({ action, ...payload })
+  });
+  if(!res.ok) throw new Error('HTTP '+res.status);
+  const data = await res.json();
+  if(data && data.ok === false) throw new Error(data.error || 'unknown error');
+  return data;
+}
+function syncFireAndForget(action, payload){
+  if(!sheetConnected) return;
+  gasPost(action, payload).catch(()=>{
+    showToast('⚠️ ซิงค์กับ Google Sheet ไม่สำเร็จ', 'การเปลี่ยนแปลงถูกบันทึกไว้ในเครื่องนี้เท่านั้น');
+  });
+}
+function prepareItemForSheet(m){
+  const item = { id:m.id, name:m.name, price:m.price, desc:m.desc, image:m.image||'', optionsJSON: JSON.stringify(m.optionGroups||[]), available: m.available===false ? 'false' : 'true', dailyLimit: m.dailyLimit==null ? '' : m.dailyLimit };
+  if(item.image && item.image.length > MAX_SHEET_IMAGE_CHARS){
+    item.image = ''; // too large for a Sheets cell — keep image local-only
+    showToast('⚠️ รูปใหญ่เกินไปสำหรับ Google Sheet', `"${m.name}" จะไม่ซิงค์รูปนี้ขึ้นชีต (แสดงเฉพาะในเครื่องนี้)`);
+  }
+  return item;
+}
+
+function setSyncStatus(text, state){ // state: 'on' | 'off' | 'busy'
+  document.getElementById('syncStatusText').textContent = text;
+  const dot = document.getElementById('syncDot');
+  dot.classList.remove('on','off','busy');
+  dot.classList.add(state);
+}
+
+function applySettingsFromSheet(s){
+  if(!s) return;
+  if(s.shopName) SHOP.name = s.shopName;
+  if(s.shopTag !== undefined) SHOP.tag = s.shopTag;
+  if(s.heroEyebrow !== undefined) SHOP.heroEyebrow = s.heroEyebrow;
+  if(s.heroTitle) SHOP.heroTitle = s.heroTitle;
+  if(s.heroDesc !== undefined) SHOP.heroDesc = s.heroDesc;
+  if(s.deliveryDate !== undefined) SHOP.deliveryDate = s.deliveryDate;
+  if(s.adminUser) adminUser = s.adminUser;
+  if(s.adminPassHash) adminPassHash = s.adminPassHash;
+  if(s.shopOpen !== undefined){ shopOpen = (s.shopOpen === 'true' || s.shopOpen === true); applyShopOpenUI(); }
+  applyShopSettings();
+}
+
+/* ---------------- Shop open/closed toggle ---------------- */
+function applyShopOpenUI(){
+  const banner = document.getElementById('closedBanner');
+  const customerView = document.getElementById('viewCustomer');
+  const btn = document.getElementById('shopToggleBtn');
+  if(banner) banner.classList.toggle('hidden', shopOpen);
+  if(customerView) customerView.classList.toggle('ordering-disabled', !shopOpen);
+  if(btn){
+    btn.textContent = shopOpen ? '🔴 ปิดรับออเดอร์' : '🟢 เปิดรับออเดอร์อีกครั้ง';
+    btn.classList.toggle('will-close', shopOpen);
+    btn.classList.toggle('will-open', !shopOpen);
+  }
+}
+
+function toggleShopOpen(){
+  shopOpen = !shopOpen;
+  applyShopOpenUI();
+  showToast(
+    shopOpen ? '🟢 เปิดรับออเดอร์แล้ว' : '🔴 ปิดรับออเดอร์แล้ว',
+    shopOpen ? 'ลูกค้าสามารถสั่งอาหารได้ตามปกติ' : 'ลูกค้าจะเห็นข้อความแจ้งว่าร้านปิดรับออเดอร์ชั่วคราว'
+  );
+  syncFireAndForget('saveSettings', { settings: { shopOpen: shopOpen ? 'true' : 'false' } });
+}
+
+async function connectToUrl(url, opts){
+  opts = opts || {};
+  GAS_URL = url;
+  if(!opts.silent) setSyncStatus('กำลังเชื่อมต่อ...', 'busy');
+  try{
+    const data = await gasGet('getAll');
+    if(Array.isArray(data.menu) && data.menu.length){
+      MENU.length = 0;
+      data.menu.forEach(m=>MENU.push(m));
+      menuIdSeq = Math.max(0, ...MENU.map(m=>m.id)) + 1;
+    }
+    if(Array.isArray(data.orders)){
+      orders = data.orders.map(o=>({...o, time:new Date(o.time)}));
+      orderIdSeq = Math.max(0, ...orders.map(o=>o.id), orderIdSeq) + 1;
+      const maxTicket = orders.reduce((max,o)=>{
+        const n = Number(String(o.ticketNo).replace('#',''));
+        return isNaN(n) ? max : Math.max(max,n);
+      }, ticketCounter);
+      ticketCounter = maxTicket;
+    }
+    if(data.settings) applySettingsFromSheet(data.settings);
+
+    sheetConnected = true;
+    renderMenu();
+    renderBoard();
+    renderReport();
+    if(document.getElementById('adminManageSection') && !document.getElementById('adminManageSection').classList.contains('hidden')) renderMenuManager();
+    setSyncStatus(`เชื่อมต่อสำเร็จ · ซิงค์ล่าสุด ${new Date().toLocaleTimeString('th-TH')}`, 'on');
+    if(!opts.silent) flashSaveMsg('sheetSaveMsg', '✅ เชื่อมต่อ Google Sheet สำเร็จ ดึงข้อมูลเรียบร้อยแล้ว');
+    startPolling();
+    return true;
+  }catch(err){
+    sheetConnected = false;
+    setSyncStatus('เชื่อมต่อไม่สำเร็จ', 'off');
+    if(!opts.silent) flashSaveMsg('sheetSaveMsg', '❌ เชื่อมต่อไม่สำเร็จ ตรวจสอบ URL และการ Deploy (ต้องตั้งค่า Who has access เป็น Anyone)', true);
+    return false;
+  }
+}
+
+async function connectGoogleSheet(){
+  const url = document.getElementById('gasUrl').value.trim();
+  if(!url){ flashSaveMsg('sheetSaveMsg', 'กรุณากรอก Web App URL', true); return; }
+  await connectToUrl(url, { silent:false });
+}
+
+function disconnectGoogleSheet(){
+  sheetConnected = false;
+  GAS_URL = null;
+  stopPolling();
+  setSyncStatus('ยังไม่ได้เชื่อมต่อ', 'off');
+  flashSaveMsg('sheetSaveMsg', 'ยกเลิกการเชื่อมต่อแล้ว ข้อมูลจะไม่ซิงค์กับ Google Sheet อีกต่อไป');
+}
+
+async function manualSync(){
+  if(!sheetConnected || !GAS_URL){ flashSaveMsg('sheetSaveMsg', 'กรุณาเชื่อมต่อก่อน', true); return; }
+  setSyncStatus('กำลังซิงค์...', 'busy');
+  await pollSync();
+}
+
+async function pollSync(){
+  if(!sheetConnected || !GAS_URL) return;
+  try{
+    const data = await gasGet('getAll');
+    if(Array.isArray(data.menu)){
+      MENU.length = 0;
+      data.menu.forEach(m=>MENU.push(m));
+      if(MENU.length) menuIdSeq = Math.max(menuIdSeq, ...MENU.map(m=>m.id)) + 1;
+    }
+    if(Array.isArray(data.orders)){
+      orders = data.orders.map(o=>({...o, time:new Date(o.time)}));
+    }
+    if(data.settings) applySettingsFromSheet(data.settings);
+
+    renderMenu();
+    if(isAdminAuthed){
+      renderBoard();
+      renderReport();
+      if(!document.getElementById('adminManageSection').classList.contains('hidden')) renderMenuManager();
+    }
+    setSyncStatus(`เชื่อมต่ออยู่ · ซิงค์ล่าสุด ${new Date().toLocaleTimeString('th-TH')}`, 'on');
+  }catch(err){
+    setSyncStatus('ซิงค์ล้มเหลว จะลองใหม่อัตโนมัติ', 'off');
+  }
+}
+
+function startPolling(){
+  clearInterval(syncPollTimer);
+  syncPollTimer = setInterval(pollSync, SHEET_POLL_MS);
+}
+function stopPolling(){
+  clearInterval(syncPollTimer);
+  syncPollTimer = null;
+}
+
+/* ---------------- Admin: sales report ---------------- */
+function renderReport(){
+  const statsEl = document.getElementById('reportStats');
+  if(!statsEl) return; // report section not yet in DOM
+
+  const totalOrders = orders.length;
+  const totalRevenue = orders.reduce((s,o)=>s+o.total,0);
+  const todayKey = new Date().toDateString();
+  const todayOrders = orders.filter(o=>o.time.toDateString()===todayKey);
+  const todayCount = todayOrders.length;
+  const todayRevenue = todayOrders.reduce((s,o)=>s+o.total,0);
+  const avg = totalOrders ? Math.round(totalRevenue/totalOrders) : 0;
+
+  statsEl.innerHTML = `
+    <div class="stat-tile"><div class="label">ออเดอร์ทั้งหมด</div><div class="value">${totalOrders}</div></div>
+    <div class="stat-tile"><div class="label">ยอดขายรวม</div><div class="value">฿${totalRevenue.toLocaleString()}</div></div>
+    <div class="stat-tile"><div class="label">ออเดอร์วันนี้</div><div class="value">${todayCount}</div></div>
+    <div class="stat-tile"><div class="label">ยอดขายวันนี้</div><div class="value">฿${todayRevenue.toLocaleString()}</div></div>
+    <div class="stat-tile"><div class="label">ค่าเฉลี่ย/ออเดอร์</div><div class="value">฿${avg.toLocaleString()}</div></div>
+  `;
+
+  // group revenue by calendar day
+  const dateMap = {};
+  orders.forEach(o=>{
+    const sortKey = o.time.toDateString();
+    if(!dateMap[sortKey]){
+      dateMap[sortKey] = {
+        label: o.time.toLocaleDateString('th-TH',{year:'numeric',month:'short',day:'numeric'}),
+        iso: toLocalDateInputValue(o.time),
+        count: 0, revenue: 0, ts: o.time.getTime()
+      };
+    }
+    dateMap[sortKey].count++;
+    dateMap[sortKey].revenue += o.total;
+  });
+  const dateRows = Object.values(dateMap).sort((a,b)=>b.ts-a.ts);
+
+  document.getElementById('reportDateTable').innerHTML = dateRows.length ? `
+    <table class="report-table">
+      <thead><tr><th>วันที่</th><th>จำนวนออเดอร์</th><th>ยอดขายรวม</th></tr></thead>
+      <tbody>
+        ${dateRows.map(r=>`<tr style="cursor:pointer;" onclick="selectDailyDate('${r.iso}')"><td class="name-cell">${r.label}</td><td>${r.count}</td><td>฿${r.revenue.toLocaleString()}</td></tr>`).join('')}
+      </tbody>
+    </table>
+  ` : `<div class="col-empty">ยังไม่มีข้อมูลออเดอร์</div>`;
+
+  // best-selling items across all current orders
+  const itemMap = {};
+  orders.forEach(o=>{
+    o.items.forEach(i=>{
+      if(!itemMap[i.name]){
+        const menuItem = MENU.find(m=>m.id===i.menuId);
+        itemMap[i.name] = {image: menuItem ? menuItem.image : null, qty:0, revenue:0};
+      }
+      itemMap[i.name].qty += i.qty;
+      itemMap[i.name].revenue += i.price*i.qty;
+    });
+  });
+  const topItems = Object.entries(itemMap).sort((a,b)=>b[1].qty-a[1].qty).slice(0,5);
+
+  document.getElementById('reportTopItems').innerHTML = topItems.length ? topItems.map(([name,d],idx)=>`
+    <div class="top-item-row">
+      <span class="rank">#${idx+1}</span>
+      <span class="ic">${d.image ? `<img src="${d.image}" alt="${name}">` : '🍽️'}</span>
+      <span class="nm">${name}</span>
+      <span class="qty">${d.qty} จาน</span>
+      <span class="rev">฿${d.revenue.toLocaleString()}</span>
+    </div>
+  `).join('') : `<div class="col-empty">ยังไม่มีข้อมูลเมนูขายดี</div>`;
+
+  renderSearchResults();
+  renderDailyLookup();
+}
+
+function toLocalDateInputValue(d){
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2,'0');
+  const day = String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+
+function statusLabel(status){
+  return status==='new' ? 'ใหม่' : status==='preparing' ? 'กำลังทำ' : status==='done' ? 'เสร็จแล้ว' : status;
+}
+
+function clearSearchFilters(){
+  document.getElementById('searchQuery').value = '';
+  document.getElementById('searchDateFrom').value = '';
+  document.getElementById('searchDateTo').value = '';
+  document.getElementById('searchStatus').value = '';
+  renderSearchResults();
+}
+
+function ordersTableHTML(list){
+  if(list.length===0) return `<div class="col-empty">ไม่พบออเดอร์ที่ตรงกับเงื่อนไข</div>`;
+  return `
+    <table class="report-table">
+      <thead><tr><th>เลขที่</th><th>ชื่อ / กอง</th><th>เวลา</th><th>ยอดรวม</th><th>สถานะ</th><th></th></tr></thead>
+      <tbody>
+        ${list.map(o=>`
+          <tr>
+            <td>${o.ticketNo}</td>
+            <td class="name-cell">${o.name}${o.dept?` <span style="color:var(--muted); font-weight:400;">· ${o.dept}</span>`:''}</td>
+            <td>${o.time.toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'})}</td>
+            <td>฿${o.total.toLocaleString()}</td>
+            <td>${statusLabel(o.status)}</td>
+            <td style="white-space:nowrap;">
+              ${o.status!=='done' ? `<button class="btn-del" style="width:auto; padding:4px 8px;" onclick="openEditOrderModal(${o.id})" title="แก้ไข">✏️</button>` : ''}
+              <button class="btn-del" style="width:auto; padding:4px 8px;" onclick="deleteOrder(${o.id})" title="ลบ">🗑</button>
+            </td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+function renderSearchResults(){
+  const tableEl = document.getElementById('searchResultsTable');
+  if(!tableEl) return;
+
+  const query = (document.getElementById('searchQuery').value || '').trim().toLowerCase();
+  const fromVal = document.getElementById('searchDateFrom').value;
+  const toVal = document.getElementById('searchDateTo').value;
+  const statusVal = document.getElementById('searchStatus').value;
+  const fromTs = fromVal ? new Date(fromVal + 'T00:00:00').getTime() : null;
+  const toTs = toVal ? new Date(toVal + 'T23:59:59').getTime() : null;
+
+  let results = orders.filter(o=>{
+    if(query){
+      const hay = `${o.name} ${o.dept||''} ${o.ticketNo}`.toLowerCase();
+      if(!hay.includes(query)) return false;
+    }
+    const ts = o.time.getTime();
+    if(fromTs!=null && ts < fromTs) return false;
+    if(toTs!=null && ts > toTs) return false;
+    if(statusVal && o.status !== statusVal) return false;
+    return true;
+  }).sort((a,b)=>b.time-a.time);
+
+  tableEl.innerHTML = ordersTableHTML(results);
+}
+
+function selectDailyDate(iso){
+  const input = document.getElementById('dailyLookupDate');
+  if(!input) return;
+  input.value = iso;
+  renderDailyLookup();
+  input.scrollIntoView({behavior:'smooth', block:'center'});
+}
+
+function renderDailyLookup(){
+  const el = document.getElementById('dailyLookupResult');
+  if(!el) return;
+  const val = document.getElementById('dailyLookupDate').value;
+  if(!val){
+    el.innerHTML = `<div class="col-empty">เลือกวันที่ด้านบนเพื่อดูยอดขายของวันนั้นโดยเฉพาะ</div>`;
+    return;
+  }
+  const dayOrders = orders.filter(o=> toLocalDateInputValue(o.time)===val).sort((a,b)=>b.time-a.time);
+  const count = dayOrders.length;
+  const revenue = dayOrders.reduce((s,o)=>s+o.total,0);
+  const avg = count ? Math.round(revenue/count) : 0;
+  const dateLabel = new Date(val+'T00:00:00').toLocaleDateString('th-TH',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
+
+  el.innerHTML = `
+    <div class="stat-grid" style="margin-bottom:14px;">
+      <div class="stat-tile"><div class="label">วันที่เลือก</div><div class="value" style="font-size:14px;">${dateLabel}</div></div>
+      <div class="stat-tile"><div class="label">จำนวนออเดอร์</div><div class="value">${count}</div></div>
+      <div class="stat-tile"><div class="label">ยอดขายรวมวันนี้</div><div class="value">฿${revenue.toLocaleString()}</div></div>
+      <div class="stat-tile"><div class="label">ค่าเฉลี่ย/ออเดอร์</div><div class="value">฿${avg.toLocaleString()}</div></div>
+    </div>
+    ${ordersTableHTML(dayOrders)}
+  `;
+}
+
+
+function flashSaveMsg(id, text, isErr){
+  const el = document.getElementById(id);
+  el.textContent = text;
+  el.classList.toggle('err', !!isErr);
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(()=>el.classList.remove('show'), 2600);
+}
+
+function applyShopSettings(){
+  document.getElementById('shopName').textContent = SHOP.name;
+  document.getElementById('shopTag').textContent = SHOP.tag;
+  document.getElementById('heroEyebrow').textContent = SHOP.heroEyebrow;
+  document.getElementById('heroTitle').textContent = SHOP.heroTitle;
+  document.getElementById('heroDesc').textContent = SHOP.heroDesc;
+  const banner = document.getElementById('deliveryBanner');
+  if(SHOP.deliveryDate){
+    document.getElementById('deliveryDateText').textContent = SHOP.deliveryDate;
+    banner.classList.remove('hidden');
+  } else {
+    banner.classList.add('hidden');
+  }
+}
+
+function populateManageForms(){
+  document.getElementById('cfgShopName').value = SHOP.name;
+  document.getElementById('cfgShopTag').value = SHOP.tag;
+  document.getElementById('cfgHeroEyebrow').value = SHOP.heroEyebrow;
+  document.getElementById('cfgHeroTitle').value = SHOP.heroTitle;
+  document.getElementById('cfgHeroDesc').value = SHOP.heroDesc;
+  document.getElementById('cfgDeliveryDate').value = SHOP.deliveryDate;
+}
+
+function saveShopInfo(){
+  SHOP.name = document.getElementById('cfgShopName').value.trim() || SHOP.name;
+  SHOP.tag = document.getElementById('cfgShopTag').value.trim();
+  SHOP.heroEyebrow = document.getElementById('cfgHeroEyebrow').value.trim();
+  SHOP.heroTitle = document.getElementById('cfgHeroTitle').value.trim() || SHOP.heroTitle;
+  SHOP.heroDesc = document.getElementById('cfgHeroDesc').value.trim();
+  SHOP.deliveryDate = document.getElementById('cfgDeliveryDate').value.trim();
+  applyShopSettings();
+  flashSaveMsg('shopSaveMsg', '✅ บันทึกข้อมูลร้านเรียบร้อยแล้ว');
+  syncFireAndForget('saveSettings', { settings: {
+    shopName: SHOP.name, shopTag: SHOP.tag, heroEyebrow: SHOP.heroEyebrow,
+    heroTitle: SHOP.heroTitle, heroDesc: SHOP.heroDesc, deliveryDate: SHOP.deliveryDate
+  }});
+}
+
+function menuManageItemHTML(m){
+  return `
+    <div class="menu-manage-item" data-id="${m.id}">
+      <div class="mm-row">
+        <div class="field mm-photo-field">
+          <label>รูปเมนู</label>
+          <div class="mm-photo-upload">
+            <label class="mm-photo-thumb" for="mm-img-${m.id}">
+              ${m.image ? `<img src="${m.image}" alt="${m.name}">` : `<span class="ph">🍽️</span>`}
+            </label>
+            <input type="file" accept="image/*" id="mm-img-${m.id}" style="display:none" onchange="handleImageUpload(${m.id}, this)">
+            ${m.image ? `<button type="button" class="mm-photo-remove" onclick="removeItemImage(${m.id})">ลบรูป</button>` : ''}
+          </div>
+        </div>
+        <div class="field"><label>ชื่อเมนู</label><input type="text" value="${m.name}" id="mm-name-${m.id}"></div>
+        <div class="field"><label>ราคา (บาท)</label><input type="number" min="0" value="${m.price}" id="mm-price-${m.id}"></div>
+      </div>
+      <div class="field"><label>คำอธิบาย</label><textarea id="mm-desc-${m.id}">${m.desc}</textarea></div>
+      <div class="field">
+        <label>จำกัดจำนวนต่อวัน (เว้นว่าง = ไม่จำกัด)</label>
+        <input type="number" min="0" id="mm-limit-${m.id}" value="${m.dailyLimit==null?'':m.dailyLimit}" placeholder="เช่น 30">
+        ${m.dailyLimit!=null ? `<div class="stock-hint">ขายไปแล้ววันนี้ ${getSoldToday(m.id)} / ${m.dailyLimit} จาน</div>` : ''}
+      </div>
+      <div class="mm-actions">
+        <button class="save-btn" onclick="saveMenuItem(${m.id})">💾 บันทึก</button>
+        <button class="avail-toggle-btn ${m.available===false?'is-sold-out':''}" onclick="toggleItemAvailability(${m.id})">
+          ${m.available===false ? '🟢 เปิดขายอีกครั้ง' : '🔴 ปิดขาย (วันนี้หมด)'}
+        </button>
+        <button class="del-btn-lg" onclick="deleteMenuItem(${m.id})">🗑 ลบเมนูนี้</button>
+      </div>
+      <div class="mm-options">
+        <div class="mm-options-head">
+          <span>🎛️ ตัวเลือกเพิ่มเติม</span>
+          <button type="button" onclick="addOptionGroup(${m.id})">+ เพิ่มกลุ่มตัวเลือก</button>
+        </div>
+        <div id="mm-opts-${m.id}">${optionGroupsAdminHTML(m)}</div>
+      </div>
+    </div>
+  `;
+}
+
+function optionGroupsAdminHTML(m){
+  const groups = m.optionGroups || [];
+  if(groups.length===0) return `<div class="col-empty" style="padding:14px;">ยังไม่มีตัวเลือกเพิ่มเติมสำหรับเมนูนี้</div>`;
+  return groups.map(g=>`
+    <div class="opt-group-card">
+      <div class="opt-group-row">
+        <input type="text" value="${g.name}" placeholder="ชื่อกลุ่ม เช่น ระดับความเผ็ด" onchange="updateGroupField(${m.id},'${g.id}','name',this.value)">
+        <select onchange="updateGroupField(${m.id},'${g.id}','type',this.value)">
+          <option value="single" ${g.type==='single'?'selected':''}>เลือกได้อย่างเดียว</option>
+          <option value="multi" ${g.type==='multi'?'selected':''}>เลือกได้หลายอย่าง</option>
+        </select>
+        <label class="opt-required-label">
+          <input type="checkbox" ${g.required?'checked':''} onchange="updateGroupField(${m.id},'${g.id}','required',this.checked)">
+          จำเป็นต้องเลือก
+        </label>
+        <button type="button" class="opt-group-del" onclick="deleteOptionGroup(${m.id},'${g.id}')">🗑 ลบกลุ่ม</button>
+      </div>
+      <div class="opt-choices">
+        ${(g.choices||[]).map(c=>`
+          <div class="opt-choice-row">
+            <input type="text" value="${c.name}" placeholder="ชื่อตัวเลือก" onchange="updateChoiceField(${m.id},'${g.id}','${c.id}','name',this.value)">
+            <input type="number" value="${c.priceDelta||0}" placeholder="ราคา +บาท" onchange="updateChoiceField(${m.id},'${g.id}','${c.id}','priceDelta',this.value)">
+            <button type="button" class="opt-choice-del" onclick="deleteChoice(${m.id},'${g.id}','${c.id}')">✕</button>
+          </div>
+        `).join('')}
+        <button type="button" class="opt-add-choice" onclick="addChoice(${m.id},'${g.id}')">+ เพิ่มตัวเลือกย่อย</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderMenuManager(){
+  const container = document.getElementById('menuManageList');
+  if(!container) return;
+
+  if(!MENU.length){
+    container.innerHTML = `<div class="col-empty">ยังไม่มีเมนูในระบบ เพิ่มเมนูแรกได้ด้านล่าง</div>`;
+    return;
+  }
+
+  // เคลียร์ element แปลกปลอมที่ไม่ใช่การ์ดเมนู (เช่น ข้อความ "ยังไม่มีเมนู" ค้างจากก่อนหน้า)
+  container.querySelectorAll(':scope > *:not(.menu-manage-item)').forEach(el => el.remove());
+
+  // ถ้า admin กำลังพิมพ์/แก้ไขอยู่ในเมนูรายการไหน ให้จำ id ไว้ เพื่อ "ข้าม" ไม่แตะ DOM ของรายการนั้น
+  const active = document.activeElement;
+  const editingNode = active && active.closest ? active.closest('.menu-manage-item') : null;
+  const editingId = editingNode ? editingNode.getAttribute('data-id') : null;
+
+  // เก็บ node เดิมที่มีอยู่แล้ว ไว้เทียบว่าเมนูไหนถูกลบไปจาก MENU แล้วบ้าง
+  const existingNodes = {};
+  container.querySelectorAll('.menu-manage-item').forEach(node => {
+    existingNodes[node.getAttribute('data-id')] = node;
+  });
+
+  MENU.forEach(m => {
+    const idStr = String(m.id);
+
+    if(idStr === editingId){
+      // กำลังแก้ไขอยู่ — ไม่สร้าง DOM ใหม่ทับ แค่ย้ายตำแหน่งให้เรียงลำดับถูกต้อง
+      // (appendChild กับ node ที่อยู่ใน DOM แล้วจะ "ย้าย" ไม่ใช่สร้างใหม่ จึงไม่เสีย focus/cursor/ค่าที่พิมพ์ค้างไว้)
+      container.appendChild(existingNodes[idStr]);
+      delete existingNodes[idStr];
+      return;
+    }
+
+    const wrapper = document.createElement('div');
+    wrapper.innerHTML = menuManageItemHTML(m).trim();
+    const freshNode = wrapper.firstElementChild;
+    container.appendChild(freshNode);
+    delete existingNodes[idStr];
+  });
+
+  // ลบการ์ดของเมนูที่ถูกลบออกจากระบบไปแล้ว (ไม่มีใน MENU อีกต่อไป)
+  Object.values(existingNodes).forEach(node => node.remove());
+}
+
+const MAX_ORIGINAL_MB = 15; // sanity cap on the original upload before we compress it
+const TARGET_IMAGE_CHARS = 40000; // keep comfortably under the Google Sheets cell limit
+
+function readImageAsDataURL(file, cb){
+  if(!file) return;
+  if(!file.type.startsWith('image/')){
+    flashSaveMsg('menuSaveMsg', '❌ กรุณาเลือกไฟล์รูปภาพเท่านั้น (เช่น JPG, PNG)', true);
+    return;
+  }
+  if(file.size > MAX_ORIGINAL_MB*1024*1024){
+    flashSaveMsg('menuSaveMsg', `❌ ไฟล์ต้นฉบับใหญ่เกินไป (จำกัด ${MAX_ORIGINAL_MB}MB ก่อนบีบอัด)`, true);
+    return;
+  }
+
+  const objectUrl = URL.createObjectURL(file);
+  const img = new Image();
+
+  img.onload = () => {
+    URL.revokeObjectURL(objectUrl);
+    try{
+      const dataUrl = compressImageToDataURL(img);
+      cb(dataUrl);
+    }catch(err){
+      flashSaveMsg('menuSaveMsg', '❌ ประมวลผลรูปภาพไม่สำเร็จ กรุณาลองไฟล์อื่น', true);
+    }
+  };
+  img.onerror = () => {
+    URL.revokeObjectURL(objectUrl);
+    flashSaveMsg('menuSaveMsg', '❌ เปิดไฟล์รูปนี้ไม่ได้ — ถ้าเป็นรูปจาก iPhone (นามสกุล .HEIC) เบราว์เซอร์บางตัวเปิดไม่ได้ กรุณาแปลงเป็น JPG หรือ PNG ก่อนแล้วลองใหม่', true);
+  };
+  img.src = objectUrl;
+}
+
+function compressImageToDataURL(img){
+  let dim = 700;
+  let quality = 0.85;
+  const render = (targetDim, q) => {
+    let { width, height } = img;
+    if(width >= height){
+      if(width > targetDim){ height = Math.round(height*(targetDim/width)); width = targetDim; }
+    } else {
+      if(height > targetDim){ width = Math.round(width*(targetDim/height)); height = targetDim; }
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, width, height);
+    return canvas.toDataURL('image/jpeg', q);
+  };
+
+  let dataUrl = render(dim, quality);
+  while(dataUrl.length > TARGET_IMAGE_CHARS && quality > 0.4){
+    quality -= 0.15;
+    dataUrl = render(dim, quality);
+  }
+  while(dataUrl.length > TARGET_IMAGE_CHARS && dim > 300){
+    dim = Math.round(dim*0.75);
+    quality = 0.7;
+    dataUrl = render(dim, quality);
+  }
+  return dataUrl;
+}
+
+function handleImageUpload(id, inputEl){
+  const file = inputEl.files[0];
+  readImageAsDataURL(file, dataUrl=>{
+    const m = MENU.find(x=>x.id===id);
+    if(!m) return;
+    m.image = dataUrl;
+    renderMenuManager();
+    renderMenu();
+    flashSaveMsg('menuSaveMsg', `✅ อัปเดตรูป "${m.name}" เรียบร้อยแล้ว`);
+    syncFireAndForget('saveMenuItem', { item: prepareItemForSheet(m) });
+  });
+}
+
+function removeItemImage(id){
+  const m = MENU.find(x=>x.id===id);
+  if(!m) return;
+  m.image = null;
+  renderMenuManager();
+  renderMenu();
+  flashSaveMsg('menuSaveMsg', `🗑 ลบรูป "${m.name}" แล้ว`);
+  syncFireAndForget('saveMenuItem', { item: prepareItemForSheet(m) });
+}
+
+function saveMenuItem(id){
+  const m = MENU.find(x=>x.id===id);
+  if(!m) return;
+  m.name = document.getElementById(`mm-name-${id}`).value.trim() || m.name;
+  m.price = Math.max(0, Number(document.getElementById(`mm-price-${id}`).value) || 0);
+  m.desc = document.getElementById(`mm-desc-${id}`).value.trim();
+  const limitVal = document.getElementById(`mm-limit-${id}`).value.trim();
+  m.dailyLimit = limitVal==='' ? null : Math.max(0, Number(limitVal)||0);
+  renderMenuManager();
+  renderMenu();
+  flashSaveMsg('menuSaveMsg', `✅ บันทึก "${m.name}" เรียบร้อยแล้ว`);
+  syncFireAndForget('saveMenuItem', { item: prepareItemForSheet(m) });
+}
+
+function deleteMenuItem(id){
+  const m = MENU.find(x=>x.id===id);
+  if(!m) return;
+  showConfirm(`ต้องการลบเมนู "${m.name}" ใช่หรือไม่?`, ()=>{
+    MENU.splice(MENU.findIndex(x=>x.id===id),1);
+    cart = cart.filter(l=>l.menuId!==id);
+    renderMenuManager();
+    renderMenu();
+    updateCartCount();
+    flashSaveMsg('menuSaveMsg', `🗑 ลบ "${m.name}" ออกจากเมนูแล้ว`);
+    syncFireAndForget('deleteMenuItem', { id });
+  });
+}
+
+function toggleItemAvailability(id){
+  const m = MENU.find(x=>x.id===id);
+  if(!m) return;
+  m.available = (m.available===false) ? true : false;
+  renderMenuManager();
+  renderMenu();
+  flashSaveMsg('menuSaveMsg', m.available===false
+    ? `🔴 ปิดขาย "${m.name}" แล้ว (ลูกค้าจะเห็นว่าหมดวันนี้)`
+    : `🟢 เปิดขาย "${m.name}" อีกครั้งแล้ว`);
+  syncFireAndForget('saveMenuItem', { item: prepareItemForSheet(m) });
+}
+
+/* ---------------- Admin: option groups management ---------------- */
+function genId(prefix){
+  return prefix + Date.now().toString(36) + Math.floor(Math.random()*1000);
+}
+
+function refreshItemOptions(id){
+  const m = MENU.find(x=>x.id===id);
+  if(!m) return;
+  const el = document.getElementById(`mm-opts-${id}`);
+  if(el) el.innerHTML = optionGroupsAdminHTML(m);
+  renderMenu();
+  syncFireAndForget('saveMenuItem', { item: prepareItemForSheet(m) });
+}
+
+function addOptionGroup(id){
+  const m = MENU.find(x=>x.id===id);
+  if(!m) return;
+  if(!m.optionGroups) m.optionGroups = [];
+  m.optionGroups.push({ id: genId('g'), name: 'กลุ่มตัวเลือกใหม่', type: 'single', required: false, choices: [] });
+  refreshItemOptions(id);
+  flashSaveMsg('menuSaveMsg', `✅ เพิ่มกลุ่มตัวเลือกให้ "${m.name}" แล้ว`);
+}
+
+function deleteOptionGroup(id, groupId){
+  const m = MENU.find(x=>x.id===id);
+  if(!m) return;
+  m.optionGroups = (m.optionGroups||[]).filter(g=>g.id!==groupId);
+  refreshItemOptions(id);
+}
+
+function updateGroupField(id, groupId, field, value){
+  const m = MENU.find(x=>x.id===id);
+  if(!m) return;
+  const g = (m.optionGroups||[]).find(x=>x.id===groupId);
+  if(!g) return;
+  g[field] = value;
+  syncFireAndForget('saveMenuItem', { item: prepareItemForSheet(m) });
+  if(field==='type') refreshItemOptions(id); // re-render since single/multi affects picker UI elsewhere
+}
+
+function addChoice(id, groupId){
+  const m = MENU.find(x=>x.id===id);
+  if(!m) return;
+  const g = (m.optionGroups||[]).find(x=>x.id===groupId);
+  if(!g) return;
+  if(!g.choices) g.choices = [];
+  g.choices.push({ id: genId('c'), name: 'ตัวเลือกใหม่', priceDelta: 0 });
+  refreshItemOptions(id);
+}
+
+function deleteChoice(id, groupId, choiceId){
+  const m = MENU.find(x=>x.id===id);
+  if(!m) return;
+  const g = (m.optionGroups||[]).find(x=>x.id===groupId);
+  if(!g) return;
+  g.choices = (g.choices||[]).filter(c=>c.id!==choiceId);
+  refreshItemOptions(id);
+}
+
+function updateChoiceField(id, groupId, choiceId, field, value){
+  const m = MENU.find(x=>x.id===id);
+  if(!m) return;
+  const g = (m.optionGroups||[]).find(x=>x.id===groupId);
+  if(!g) return;
+  const c = (g.choices||[]).find(x=>x.id===choiceId);
+  if(!c) return;
+  c[field] = field==='priceDelta' ? (Number(value)||0) : value;
+  syncFireAndForget('saveMenuItem', { item: prepareItemForSheet(m) });
+}
+
+let newItemImage = null;
+function handleNewImageUpload(inputEl){
+  const file = inputEl.files[0];
+  readImageAsDataURL(file, dataUrl=>{
+    newItemImage = dataUrl;
+    document.getElementById('newImageThumb').innerHTML = `<img src="${dataUrl}" alt="preview">`;
+    document.getElementById('newImageRemoveBtn').classList.remove('hidden');
+  });
+}
+function removeNewImage(){
+  newItemImage = null;
+  document.getElementById('newImageThumb').innerHTML = `<span class="ph">🍽️</span>`;
+  document.getElementById('newImageRemoveBtn').classList.add('hidden');
+  document.getElementById('newImageInput').value = '';
+}
+
+function addMenuItem(){
+  const name = document.getElementById('newName').value.trim();
+  const price = Math.max(0, Number(document.getElementById('newPrice').value) || 0);
+  const desc = document.getElementById('newDesc').value.trim();
+  if(!name){ flashSaveMsg('menuSaveMsg', 'กรุณากรอกชื่อเมนู', true); return; }
+  const newItem = {id: menuIdSeq++, image: newItemImage, name, desc, price, optionGroups: [], available: true, dailyLimit: null};
+  MENU.push(newItem);
+  document.getElementById('newName').value = '';
+  document.getElementById('newPrice').value = '';
+  document.getElementById('newDesc').value = '';
+  removeNewImage();
+  renderMenuManager();
+  renderMenu();
+  flashSaveMsg('menuSaveMsg', `✅ เพิ่ม "${name}" ลงเมนูเรียบร้อยแล้ว`);
+  syncFireAndForget('saveMenuItem', { item: prepareItemForSheet(newItem) });
+}
+
+async function changeAdminAccount(){
+  const nUser = document.getElementById('newUser').value.trim();
+  const nPass = document.getElementById('newPass').value;
+  const nPassConfirm = document.getElementById('newPassConfirm').value;
+
+  if(!nUser && !nPass){
+    flashSaveMsg('acctSaveMsg', 'กรุณากรอกชื่อผู้ใช้ใหม่หรือรหัสผ่านใหม่อย่างน้อยหนึ่งอย่าง', true);
+    return;
+  }
+  if(nPass && nPass !== nPassConfirm){
+    flashSaveMsg('acctSaveMsg', '❌ รหัสผ่านใหม่และการยืนยันไม่ตรงกัน', true);
+    return;
+  }
+  if(nUser) adminUser = nUser;
+  if(nPass) adminPassHash = await sha256Hex(nPass);
+  document.getElementById('newUser').value = '';
+  document.getElementById('newPass').value = '';
+  document.getElementById('newPassConfirm').value = '';
+  flashSaveMsg('acctSaveMsg', sheetConnected
+    ? '✅ บันทึกแล้ว และซิงค์ขึ้น Google Sheet เพื่อให้จำได้แม้รีเฟรช'
+    : '✅ บันทึกบัญชีผู้ดูแลระบบเรียบร้อยแล้ว (ยังไม่ได้เชื่อมต่อ Google Sheet — รีเฟรชแล้วจะหายไป)');
+  syncFireAndForget('saveSettings', { settings: { adminUser, adminPassHash } });
+}
+
+function clearAllOrders(){
+  if(orders.length===0){ return; }
+  showConfirm('ต้องการล้างออเดอร์ทั้งหมดในบอร์ดใช่หรือไม่? การกระทำนี้ย้อนกลับไม่ได้', ()=>{
+    orders = [];
+    unreadCount = 0;
+    updateBellBadge();
+    updateAdminTabBadge();
+    renderBoard();
+    renderReport();
+    syncFireAndForget('clearOrders', {});
+  });
+}
+
+/* ---------------- Demo: simulate a customer order ---------------- */
+const DEMO_NAMES = ['คุณเอ (โต๊ะ 3)','คุณบี (เดลิเวอรี)','คุณซี (โต๊ะ 7)','คุณดี (สั่งกลับบ้าน)','คุณอี (โต๊ะ 1)'];
+function simulateOrder(){
+  const shuffled = [...MENU].sort(()=>Math.random()-0.5);
+  const count = 1 + Math.floor(Math.random()*3);
+  const items = shuffled.slice(0,count).map(m=>({...m, qty: 1+Math.floor(Math.random()*2)}));
+  ticketCounter++;
+  const order = {
+    id: orderIdSeq++,
+    ticketNo: '#' + String(ticketCounter).padStart(3,'0'),
+    items,
+    total: items.reduce((s,i)=>s+i.price*i.qty,0),
+    name: DEMO_NAMES[Math.floor(Math.random()*DEMO_NAMES.length)],
+    note: Math.random()>0.6 ? 'ขอเผ็ดน้อยค่ะ' : '',
+    status: 'new',
+    time: new Date()
+  };
+  orders.unshift(order);
+  lastFreshId = order.id;
+  notifyNewOrder(order);
+}
+
+/* ---------------- Init ---------------- */
+renderMenu();
+renderBoard();
+updateCartCount();
+applyShopOpenUI();
+
+function hideInitialLoadOverlay(){
+  const overlay = document.getElementById('initialLoadOverlay');
+  if(!overlay) return;
+  overlay.classList.add('hide');
+  setTimeout(()=>overlay.remove(), 400); // เอาออกจาก DOM หลังเฟดเสร็จ
+}
+
+function showInitialLoadError(){
+  const overlay = document.getElementById('initialLoadOverlay');
+  if(!overlay || overlay.classList.contains('hide')) return; // เชื่อมต่อสำเร็จไปแล้ว ไม่ต้องขึ้น error ทับ
+  overlay.classList.add('error');
+  const textEl = overlay.querySelector('.init-loading-text');
+  const subEl = overlay.querySelector('.init-loading-sub');
+  if(textEl) textEl.textContent = 'เดินชนประตูร้านซะแล้ว 😵';
+  if(subEl) subEl.textContent = 'กรุณา Refresh แอป';
+}
+
+if(DEFAULT_GAS_URL){
+  const gasUrlInput = document.getElementById('gasUrl');
+  if(gasUrlInput) gasUrlInput.value = DEFAULT_GAS_URL;
+  // ระหว่างรอเชื่อมต่อครั้งแรก แสดงหน้า loading คลุมไว้ก่อน
+  let firstConnectSettled = false;
+  connectToUrl(DEFAULT_GAS_URL, { silent:true }).then(success => {
+    firstConnectSettled = true;
+    if(success) hideInitialLoadOverlay();
+    else showInitialLoadError();
+  });
+  // ถ้าเกิน 8 วิยังไม่มีผลลัพธ์ (เน็ตช้า/ค้าง) ให้ถือว่าเชื่อมต่อไม่สำเร็จ
+  setTimeout(()=>{
+    if(!firstConnectSettled) showInitialLoadError();
+  }, 8000);
+} else {
+  // ไม่มี URL ตั้งไว้ล่วงหน้า ไม่ต้องรอ ซ่อน loading ทันที
+  hideInitialLoadOverlay();
+}
+
+</script>
+</body>
+</html>
