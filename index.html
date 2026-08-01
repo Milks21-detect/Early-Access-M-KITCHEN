@@ -501,7 +501,13 @@
   .save-msg.show{display:block;}
   .save-msg.err{color:#ffb199;}
 
-  .menu-manage-item{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px;}
+  #menuManageList{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(220px, 1fr));
+    gap:12px;
+  }
+  .menu-manage-item{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px;}
+  @media (max-width:600px){ #menuManageList{ grid-template-columns:1fr; } }
   .mm-row{display:grid; grid-template-columns:84px 1.6fr 1fr; gap:10px;}
   @media (max-width:520px){ .mm-row{grid-template-columns:1fr 1fr;} }
   .mm-row .field{margin-top:0;}
@@ -796,6 +802,7 @@
               <option value="new">ใหม่</option>
               <option value="preparing">กำลังทำ</option>
               <option value="done">เสร็จแล้ว</option>
+              <option value="collected">เก็บตั๋วแล้ว</option>
             </select>
           </div>
         </div>
@@ -862,6 +869,8 @@
         <h3>🧹 เครื่องมือระบบ</h3>
         <div class="desc">ล้างประวัติออเดอร์ทั้งหมดในบอร์ด (ใช้เมื่อต้องการเริ่มคิวใหม่ เช่น ขึ้นวันใหม่)</div>
         <button class="del-btn-lg" onclick="clearAllOrders()">🗑 ล้างออเดอร์ทั้งหมด</button>
+        <div class="desc" style="margin-top:14px;">รีเซ็ตหมายเลขออเดอร์กลับไปเริ่มที่ #001 (แนะนำให้ล้างออเดอร์ทั้งหมดก่อน ไม่งั้นเลขที่จะกระโดดขึ้นไปสูงกว่าออเดอร์เก่าอัตโนมัติเพื่อกันเลขซ้ำ)</div>
+        <button class="del-btn-lg" onclick="resetTicketNumber()">🔄 รีเซ็ตหมายเลขออเดอร์</button>
       </div>
 
       <div class="manage-card">
@@ -966,7 +975,13 @@ const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycby2Z_RyFn0CzBuG
 let GAS_URL = null;
 let sheetConnected = false;
 let syncPollTimer = null;
-const SHEET_POLL_MS = 10000;
+let lastActivityTs = Date.now();
+['click','keydown','touchstart','scroll','mousemove'].forEach(evt=>{
+  document.addEventListener(evt, ()=>{ lastActivityTs = Date.now(); }, { passive:true });
+});
+const SHEET_POLL_MS_FAST = 4000;   // ตอนมีการโต้ตอบ/แท็บกำลังเปิดอยู่
+const SHEET_POLL_MS_SLOW = 20000;  // ตอนไม่มีการโต้ตอบสักพัก
+const IDLE_THRESHOLD_MS = 15000;   // ไม่มีการโต้ตอบเกินนี้ ถือว่า idle
 const MAX_SHEET_IMAGE_CHARS = 45000; // Google Sheets cell limit ~50k chars
 
 /* ---------------- Clock ---------------- */
@@ -1526,7 +1541,7 @@ function ticketHTML(o, fresh){
   } else if(o.status==='preparing'){
     statusBtn = `<button class="btn-done" onclick="setStatus(${o.id},'done')">✓ เสร็จแล้ว</button>`;
   } else {
-    statusBtn = `<button class="btn-clear" onclick="deleteOrder(${o.id})">📥 เก็บตั๋ว</button>`;
+    statusBtn = `<button class="btn-clear" onclick="setStatus(${o.id},'collected')">📥 เก็บตั๋ว</button>`;
   }
   const deleteBtn = o.status!=='done'
     ? `<button class="btn-del" onclick="deleteOrder(${o.id})" title="ลบออเดอร์นี้">🗑</button>`
@@ -1569,6 +1584,16 @@ function renderBoard(){
   if(isAdminAuthed) updateAdminTabBadge();
   lastFreshId = null;
 }
+// รวมข้อมูลออเดอร์จาก backend เข้ากับของที่มีอยู่ในเครื่อง แทนที่จะเขียนทับทั้งก้อน
+// เพื่อกันไม่ให้ออเดอร์เก่าหายไปเฉยๆ ถ้า sync รอบไหนตอบข้อมูลมาไม่ครบ (เช่น เน็ตสะดุด)
+// ออเดอร์จะหายจริงก็ต่อเมื่อถูกลบ/เก็บตั๋วผ่านปุ่มในแอปเท่านั้น (ซึ่งจะไม่มีทั้งในเครื่องและ backend พร้อมกัน)
+function mergeOrders(incoming){
+  const byId = {};
+  orders.forEach(o=>{ byId[o.id] = o; });
+  incoming.forEach(o=>{ byId[o.id] = { ...o, time: new Date(o.time) }; }); // ข้อมูลล่าสุดจาก backend ชนะถ้า id ตรงกัน
+  return Object.values(byId).sort((a,b)=>b.id-a.id);
+}
+
 function setStatus(id, status){
   const o = orders.find(x=>x.id===id);
   if(o) o.status = status;
@@ -1738,8 +1763,14 @@ async function connectToUrl(url, opts){
       data.menu.forEach(m=>MENU.push(m));
       menuIdSeq = Math.max(0, ...MENU.map(m=>m.id)) + 1;
     }
+    // อ่านค่า settings ก่อน (รวมถึง ticketCounter ที่แอดมินอาจกดรีเซ็ตไว้) แล้วค่อยคำนวณเลขที่ปลอดภัยจากออเดอร์จริงทับอีกที
+    if(data.settings) applySettingsFromSheet(data.settings);
+    if(data.settings && data.settings.ticketCounter !== undefined && !isNaN(Number(data.settings.ticketCounter))){
+      // ใช้ค่านี้แค่ตอนเชื่อมต่อ/รีเฟรชครั้งนี้เท่านั้น (ไม่ใช่ทุกรอบ poll) กันไม่ให้ค่าที่รีเซ็ตไว้ก่อนหน้ามาทับเลขที่กำลังเดินอยู่ระหว่างใช้งานจริง
+      ticketCounter = Number(data.settings.ticketCounter);
+    }
     if(Array.isArray(data.orders)){
-      orders = data.orders.map(o=>({...o, time:new Date(o.time)}));
+      orders = mergeOrders(data.orders);
       orderIdSeq = Math.max(0, ...orders.map(o=>o.id), orderIdSeq) + 1;
       const maxTicket = orders.reduce((max,o)=>{
         const n = Number(String(o.ticketNo).replace('#',''));
@@ -1747,7 +1778,6 @@ async function connectToUrl(url, opts){
       }, ticketCounter);
       ticketCounter = maxTicket;
     }
-    if(data.settings) applySettingsFromSheet(data.settings);
 
     sheetConnected = true;
     renderMenu();
@@ -1796,7 +1826,7 @@ async function pollSync(){
       if(MENU.length) menuIdSeq = Math.max(menuIdSeq, ...MENU.map(m=>m.id)) + 1;
     }
     if(Array.isArray(data.orders)){
-      orders = data.orders.map(o=>({...o, time:new Date(o.time)}));
+      orders = mergeOrders(data.orders);
     }
     if(data.settings) applySettingsFromSheet(data.settings);
 
@@ -1812,14 +1842,37 @@ async function pollSync(){
   }
 }
 
+function nextPollDelay(){
+  const idleFor = Date.now() - lastActivityTs;
+  return idleFor > IDLE_THRESHOLD_MS ? SHEET_POLL_MS_SLOW : SHEET_POLL_MS_FAST;
+}
+
+function scheduleNextPoll(){
+  clearTimeout(syncPollTimer);
+  syncPollTimer = setTimeout(async ()=>{
+    if(document.visibilityState === 'visible'){
+      await pollSync();
+    }
+    scheduleNextPoll(); // คำนวณ delay ใหม่ทุกรอบ ตามกิจกรรมล่าสุด
+  }, nextPollDelay());
+}
+
 function startPolling(){
-  clearInterval(syncPollTimer);
-  syncPollTimer = setInterval(pollSync, SHEET_POLL_MS);
+  clearTimeout(syncPollTimer);
+  scheduleNextPoll();
 }
 function stopPolling(){
-  clearInterval(syncPollTimer);
+  clearTimeout(syncPollTimer);
   syncPollTimer = null;
 }
+
+// พอกลับมาที่แท็บนี้อีกครั้ง ให้ sync ทันที ไม่ต้องรอรอบถัดไป (เผื่อพลาดข้อมูลระหว่างที่พับแท็บไว้)
+document.addEventListener('visibilitychange', ()=>{
+  if(document.visibilityState === 'visible' && sheetConnected && GAS_URL){
+    lastActivityTs = Date.now();
+    pollSync();
+  }
+});
 
 /* ---------------- Admin: sales report ---------------- */
 function renderReport(){
@@ -1903,7 +1956,7 @@ function toLocalDateInputValue(d){
 }
 
 function statusLabel(status){
-  return status==='new' ? 'ใหม่' : status==='preparing' ? 'กำลังทำ' : status==='done' ? 'เสร็จแล้ว' : status;
+  return status==='new' ? 'ใหม่' : status==='preparing' ? 'กำลังทำ' : status==='done' ? 'เสร็จแล้ว' : status==='collected' ? 'เก็บตั๋วแล้ว' : status;
 }
 
 function clearSearchFilters(){
@@ -1928,7 +1981,7 @@ function ordersTableHTML(list){
             <td>฿${o.total.toLocaleString()}</td>
             <td>${statusLabel(o.status)}</td>
             <td style="white-space:nowrap;">
-              ${o.status!=='done' ? `<button class="btn-del" style="width:auto; padding:4px 8px;" onclick="openEditOrderModal(${o.id})" title="แก้ไข">✏️</button>` : ''}
+              ${(o.status!=='done' && o.status!=='collected') ? `<button class="btn-del" style="width:auto; padding:4px 8px;" onclick="openEditOrderModal(${o.id})" title="แก้ไข">✏️</button>` : ''}
               <button class="btn-del" style="width:auto; padding:4px 8px;" onclick="deleteOrder(${o.id})" title="ลบ">🗑</button>
             </td>
           </tr>
@@ -2143,11 +2196,12 @@ function renderMenuManager(){
 
   MENU.forEach(m => {
     const idStr = String(m.id);
+    const old = existingNodes[idStr];
 
     if(idStr === editingId){
       // กำลังแก้ไขอยู่ — ไม่สร้าง DOM ใหม่ทับ แค่ย้ายตำแหน่งให้เรียงลำดับถูกต้อง
       // (appendChild กับ node ที่อยู่ใน DOM แล้วจะ "ย้าย" ไม่ใช่สร้างใหม่ จึงไม่เสีย focus/cursor/ค่าที่พิมพ์ค้างไว้)
-      container.appendChild(existingNodes[idStr]);
+      container.appendChild(old);
       delete existingNodes[idStr];
       return;
     }
@@ -2155,6 +2209,8 @@ function renderMenuManager(){
     const wrapper = document.createElement('div');
     wrapper.innerHTML = menuManageItemHTML(m).trim();
     const freshNode = wrapper.firstElementChild;
+
+    if(old) old.remove(); // ลบการ์ดเก่าออกก่อนเสมอ กันไม่ให้ค้างซ้ำเวลาเพิ่มการ์ดใหม่เข้าไป
     container.appendChild(freshNode);
     delete existingNodes[idStr];
   });
@@ -2426,6 +2482,14 @@ function clearAllOrders(){
     renderBoard();
     renderReport();
     syncFireAndForget('clearOrders', {});
+  });
+}
+
+function resetTicketNumber(){
+  showConfirm('ต้องการรีเซ็ตหมายเลขออเดอร์กลับไปเริ่มที่ #001 ใช่หรือไม่? (ถ้ายังมีออเดอร์เก่าค้างอยู่ ระบบจะขยับเลขขึ้นไปสูงกว่าออเดอร์เก่าอัตโนมัติเพื่อกันเลขซ้ำ)', ()=>{
+    ticketCounter = 0;
+    syncFireAndForget('saveSettings', { settings: { ticketCounter: 0 } });
+    showToast('🔄 รีเซ็ตหมายเลขออเดอร์แล้ว', 'ออเดอร์ถัดไปจะเริ่มที่ #001 (หรือสูงกว่า ถ้ายังมีออเดอร์เก่าค้างอยู่)');
   });
 }
 
